@@ -1,0 +1,1278 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Create Purchase Order - BONUS CLOTHING{% endblock %}
+{% block page_title %}Create Purchase Order{% endblock %}
+{% block page_subtitle %}Add new items to your inventory{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-md-4 px-lg-5">
+    <!-- Header Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-4">
+                <div>
+                    <h1 class="page-title-main text-primary mb-2">Create Purchase Order</h1>
+                    <p class="page-subtitle-main text-gray-600">Add new inventory items from suppliers</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('admin_inventory_purchase') }}" class="btn btn-outline-secondary px-4">
+                        <i class="fas fa-arrow-left me-2"></i> Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Form -->
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Basic Information Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-4">
+                    <h5 class="card-title mb-0 text-dark fw-bold">
+                        <i class="fas fa-info-circle me-2 text-primary"></i> Basic Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin_inventory_purchase_create') }}" id="createPOForm">
+                        <div class="row g-4">
+                            <!-- Outlet Selection -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-dark mb-2">
+                                    <i class="fas fa-store me-2 text-primary"></i> Outlet <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" 
+                                        name="outlet" id="outletSelect" required style="border-color: #e2e8f0;">
+                                    <option value="" selected disabled>Select Outlet</option>
+                                    {% for outlet in outlets %}
+                                        <option value="{{ outlet }}">{{ outlet }}</option>
+                                    {% else %}
+                                        <option value="Main Outlet">Main Outlet</option>
+                                        <option value="Outlet 2">Outlet 2</option>
+                                        <option value="Outlet 3">Outlet 3</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted mt-1 d-block">Select where these items will be received</small>
+                            </div>
+                            
+                            <!-- Supplier Selection -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-dark mb-2">
+                                    <i class="fas fa-truck me-2 text-primary"></i> Supplier
+                                </label>
+                                <select class="form-select border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" 
+                                        name="supplier_id" id="supplierSelect" style="border-color: #e2e8f0;">
+                                    <option value="" selected>-- Select Supplier --</option>
+                                    {% if suppliers %}
+                                        {% for supplier in suppliers %}
+                                            <option value="{{ supplier.id }}">
+                                                {{ supplier.name }}
+                                            </option>
+                                        {% endfor %}
+                                    {% endif %}
+                                </select>
+                                <small class="text-muted mt-1 d-block">Choose supplier for this purchase</small>
+                            </div>
+                            
+                            <!-- Order Notes -->
+                            <div class="col-12">
+                                <label class="form-label fw-bold text-dark mb-2">
+                                    <i class="fas fa-sticky-note me-2 text-primary"></i> Order Notes
+                                </label>
+                                <textarea class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" 
+                                          name="note" id="orderNotes" rows="3" placeholder="Add any special instructions or notes for this purchase order..." 
+                                          style="border-color: #e2e8f0;"></textarea>
+                                <small class="text-muted mt-1 d-block">Optional: Special instructions or order details</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Hidden fields for selected items -->
+                        <input type="hidden" name="selected_items" id="selectedItemsInput" value="">
+                        <input type="hidden" name="total_amount" id="totalAmountInput" value="0">
+                        <input type="hidden" name="action" id="actionInput" value="create">
+                        
+                        <!-- CSRF Token Protection -->
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                    </form>
+                </div>
+            </div>
+
+            <!-- Items Selection Card -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 text-dark fw-bold">
+                            <i class="fas fa-boxes me-2 text-primary"></i> Select Items & Variants
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary btn-sm" id="refreshProductsBtn">
+                                <i class="fas fa-sync-alt me-2"></i> Refresh Products
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if products and products|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="itemsTable">
+                            <thead class="bg-blue-50">
+                                <tr>
+                                    <th width="60" class="ps-4 py-3 text-dark fw-medium" style="font-size: 0.85rem;">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="selectAllItems">
+                                        </div>
+                                    </th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">PRODUCT</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">VARIANT</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">CATEGORY</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">CURRENT STOCK</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">UNIT PRICE ($)</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">QUANTITY</th>
+                                    <th class="py-3 pe-4 text-dark fw-medium text-end" style="font-size: 0.85rem;">TOTAL ($)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemsTableBody">
+                                {% for product in products %}
+                                    {% if product and product.id %}
+                                        {% set product_id = product.id %}
+                                        {% set product_name = product.name if product.name else 'Product ' ~ loop.index %}
+                                        {% set product_category = product.category.name if product and product.category and product.category.name else 'Uncategorized' %}
+                                        
+                                        <!-- Product Row - Expandable untuk melihat variants -->
+                                        <tr class="product-header-row" data-product-id="{{ product_id }}">
+                                            <td class="ps-4 py-3 align-middle" colspan="8">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div class="d-flex align-items-center">
+                                                        <button type="button" class="btn btn-sm btn-link text-primary p-0 me-3 expand-variants-btn" 
+                                                                data-product-id="{{ product_id }}">
+                                                            <i class="fas fa-chevron-right"></i>
+                                                        </button>
+                                                        <div class="product-icon me-3">
+                                                            <div class="product-icon-circle bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" 
+                                                                 style="width: 40px; height: 40px;">
+                                                                <i class="fas fa-box text-primary"></i>
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <h6 class="mb-0 fw-bold text-dark">{{ product_name }}</h6>
+                                                            <small class="text-muted">
+                                                                {% if product.variants and product.variants|length > 0 %}
+                                                                    {{ product.variants|length }} variant(s) available
+                                                                {% else %}
+                                                                    No variants available
+                                                                {% endif %}
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
+                                                            {{ product_category }}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        
+                                        <!-- Variant Rows (hidden by default) -->
+                                        <tr class="variant-rows d-none" data-product-id="{{ product_id }}">
+                                            <td colspan="8" class="p-0">
+                                                <div class="variant-container bg-blue-10">
+                                                    {% if product.variants and product.variants|length > 0 %}
+                                                        {% for variant in product.variants %}
+                                                            {% if variant and variant.id %}
+                                                                {% set variant_id = variant.id %}
+                                                                {% set variant_name = variant.name if variant.name else 'Variant ' ~ loop.index %}
+                                                                {% set variant_stock = variant.stock if variant and variant.stock is not none else 0 %}
+                                                                {% set variant_price = variant.price if variant and variant.price is not none else 0 %}
+                                                                {% set variant_sku = variant.sku if variant and variant.sku else 'N/A' %}
+                                                                
+                                                                <div class="variant-row p-3 {% if not loop.last %}border-bottom{% endif %}">
+                                                                    <div class="row align-items-center">
+                                                                        <!-- CHECKBOX - HANYA UNTUK VARIAN -->
+                                                                        <div class="col-1">
+                                                                            <div class="form-check ms-3">
+                                                                                <input class="form-check-input variant-checkbox" type="checkbox" 
+                                                                                       name="item_ids[]" value="{{ product_id }}_{{ variant_id }}" 
+                                                                                       id="item{{ product_id }}_{{ variant_id }}"
+                                                                                       data-product-id="{{ product_id }}"
+                                                                                       data-product-name="{{ product_name }}"
+                                                                                       data-variant-id="{{ variant_id }}"
+                                                                                       data-variant-name="{{ variant_name }}"
+                                                                                       data-variant-sku="{{ variant_sku }}"
+                                                                                       data-default-price="{{ variant_price }}">
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="col-2">
+                                                                            <div>
+                                                                                <span class="fw-medium text-dark">{{ variant_name }}</span>
+                                                                                <small class="text-muted d-block">{{ variant_sku }}</small>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="col-1">
+                                                                            <div class="d-flex align-items-center">
+                                                                                <div class="stock-indicator me-2">
+                                                                                    <div class="stock-bar" style="width: 40px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
+                                                                                        <div class="stock-fill 
+                                                                                            {% if variant_stock == 0 %}bg-danger
+                                                                                            {% elif variant_stock < 10 %}bg-warning
+                                                                                            {% else %}bg-success{% endif %}" 
+                                                                                             style="height: 100%; width: {% if variant_stock > 100 %}100%{% else %}{{ variant_stock }}%{% endif %};"></div>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <span class="fw-medium 
+                                                                                    {% if variant_stock == 0 %}text-danger
+                                                                                    {% elif variant_stock < 10 %}text-warning
+                                                                                    {% else %}text-success{% endif %}">
+                                                                                    {{ variant_stock }}
+                                                                                </span>
+                                                                            </div>
+                                        </div>
+                                        <div class="col-2">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">$</span>
+                                                <input type="number" class="form-control text-center border-blue-200 variant-price-input" 
+                                                       value="{{ variant_price }}" min="0" step="0.01"
+                                                       data-product-id="{{ product_id }}"
+                                                       data-variant-id="{{ variant_id }}"
+                                                       id="price_{{ product_id }}_{{ variant_id }}">
+                                            </div>
+                                        </div>
+                                        <div class="col-2">
+                                            <div class="input-group input-group-sm" style="width: 120px;">
+                                                <button class="btn btn-outline-secondary variant-quantity-decrease" type="button" 
+                                                        data-product-id="{{ product_id }}" data-variant-id="{{ variant_id }}">
+                                                    <i class="fas fa-minus"></i>
+                                                </button>
+                                                <input type="number" class="form-control text-center border-blue-200 variant-quantity-input" 
+                                                       value="1" min="1" 
+                                                       data-product-id="{{ product_id }}"
+                                                       data-variant-id="{{ variant_id }}"
+                                                       id="quantity_{{ product_id }}_{{ variant_id }}">
+                                                <button class="btn btn-outline-secondary variant-quantity-increase" type="button" 
+                                                        data-product-id="{{ product_id }}" data-variant-id="{{ variant_id }}">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-2 text-end">
+                                            <div class="variant-total fw-bold text-primary" id="total_{{ product_id }}_{{ variant_id }}">
+                                                $ {{ "{:,.2f}".format(variant_price) if variant_price else 0.00 }}
+                                            </div>
+                                            <small class="text-muted d-block">Total</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <!-- Tampilkan main product jika tidak ada variant -->
+                        <div class="variant-row p-3">
+                            <div class="row align-items-center">
+                                <!-- CHECKBOX UNTUK MAIN PRODUCT -->
+                                <div class="col-1">
+                                    <div class="form-check ms-3">
+                                        <input class="form-check-input variant-checkbox" type="checkbox" 
+                                               name="item_ids[]" value="{{ product_id }}" 
+                                               id="item{{ product_id }}"
+                                               data-product-id="{{ product_id }}"
+                                               data-product-name="{{ product_name }}"
+                                               data-variant-id="null"  <!-- null untuk main product -->
+                                               data-variant-name="Main Product"
+                                               data-variant-sku="MAIN"
+                                               data-default-price="{{ product.price if product.price else 0 }}">
+                                    </div>
+                                </div>
+                                <div class="col-2">
+                                    <div>
+                                        <span class="fw-medium text-dark">Main Product</span>
+                                        <small class="text-muted d-block">No variant</small>
+                                    </div>
+                                </div>
+                                <div class="col-1">
+                                    <div class="d-flex align-items-center">
+                                        {% set main_stock = product.stock if product and product.stock is not none else 0 %}
+                                        <div class="stock-indicator me-2">
+                                            <div class="stock-bar" style="width: 40px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
+                                                <div class="stock-fill 
+                                                    {% if main_stock == 0 %}bg-danger
+                                                    {% elif main_stock < 10 %}bg-warning
+                                                    {% else %}bg-success{% endif %}" 
+                                                     style="height: 100%; width: {% if main_stock > 100 %}100%{% else %}{{ main_stock }}%{% endif %};"></div>
+                                            </div>
+                                        </div>
+                                        <span class="fw-medium 
+                                            {% if main_stock == 0 %}text-danger
+                                            {% elif main_stock < 10 %}text-warning
+                                            {% else %}text-success{% endif %}">
+                                            {{ main_stock }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-2">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control text-center border-blue-200 variant-price-input" 
+                                               value="{{ product.price if product.price else 0 }}" min="0" step="0.01"
+                                               data-product-id="{{ product_id }}"
+                                               data-variant-id="null"
+                                               id="price_{{ product_id }}_null">
+                                    </div>
+                                </div>
+                                <div class="col-2">
+                                    <div class="input-group input-group-sm" style="width: 120px;">
+                                        <button class="btn btn-outline-secondary variant-quantity-decrease" type="button" 
+                                                data-product-id="{{ product_id }}" data-variant-id="null">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <input type="number" class="form-control text-center border-blue-200 variant-quantity-input" 
+                                               value="1" min="1" 
+                                               data-product-id="{{ product_id }}"
+                                               data-variant-id="null"
+                                               id="quantity_{{ product_id }}_null">
+                                        <button class="btn btn-outline-secondary variant-quantity-increase" type="button" 
+                                                data-product-id="{{ product_id }}" data-variant-id="null">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-2 text-end">
+                                    <div class="variant-total fw-bold text-primary" id="total_{{ product_id }}_null">
+                                        $ {{ "{:,.2f}".format(product.price) if product.price else 0.00 }}
+                                    </div>
+                                    <small class="text-muted d-block">Total</small>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+    {% endif %}
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<!-- Selected Items Summary -->
+<div class="border-top p-4 bg-blue-50" id="selectedItemsSummary" style="display: none;">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <span class="text-muted" id="selectedCount">0 items selected</span>
+            <button type="button" class="btn btn-link text-danger p-0 ms-3" id="deselectAllBtn">
+                <i class="fas fa-times me-1"></i> Deselect All
+            </button>
+        </div>
+        <div>
+            <span class="fw-bold text-dark">Total: </span>
+            <span class="fs-5 fw-bold text-primary" id="totalAmount">$ 0.00</span>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Empty State -->
+<div class="text-center py-5">
+    <div class="empty-state">
+        <div class="empty-state-icon mb-4">
+            <i class="fas fa-box-open text-blue-300" style="font-size: 3.5rem;"></i>
+        </div>
+        <h5 class="empty-state-title mb-2 text-dark">No Products Available</h5>
+        <p class="empty-state-description text-muted mb-4">
+            Add products to your inventory first, or import from a CSV file
+        </p>
+        <div class="d-flex gap-3 justify-content-center">
+            <a href="{{ url_for('admin_create_item') }}" class="btn btn-primary px-4">
+                <i class="fas fa-plus-circle me-2"></i> Add Product
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+</div>
+</div>
+</div>
+
+<!-- Sidebar - Summary & Actions -->
+<div class="col-lg-4">
+    <!-- Order Summary Card -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 py-4">
+            <h5 class="card-title mb-0 text-dark fw-bold">
+                <i class="fas fa-receipt me-2 text-primary"></i> Order Summary
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="summary-list">
+                <div class="summary-item d-flex justify-content-between mb-3">
+                    <span class="text-muted">Selected Items</span>
+                    <span class="fw-medium" id="summaryItemCount">0</span>
+                </div>
+                
+                <div class="summary-item d-flex justify-content-between mb-3">
+                    <span class="text-muted">Total Quantity</span>
+                    <span class="fw-medium" id="summaryTotalQty">0</span>
+                </div>
+                
+                <div class="summary-item d-flex justify-content-between mb-3">
+                    <span class="text-muted">Subtotal</span>
+                    <span class="fw-medium" id="summarySubtotal">$ 0.00</span>
+                </div>
+                
+                <div class="summary-item d-flex justify-content-between mb-3">
+                    <span class="text-muted">Shipping</span>
+                    <div class="d-flex align-items-center">
+                        <button type="button" class="btn btn-sm btn-link p-0 me-1" id="editShippingBtn">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <span class="fw-medium" id="shippingAmount">$ 0.00</span>
+                    </div>
+                </div>
+                
+                <div class="summary-item d-flex justify-content-between mb-4 pt-3 border-top">
+                    <span class="fw-bold text-dark">Total Amount</span>
+                    <span class="fs-5 fw-bold text-primary" id="summaryTotal">$ 0.00</span>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="mt-4 pt-4 border-top">
+                <h6 class="fw-bold mb-3 text-dark">Inventory Impact</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="stat-card-sm bg-primary bg-opacity-10">
+                            <div class="stat-value-sm text-primary" id="impactTotalItems">0</div>
+                            <div class="stat-label-sm">Items</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-card-sm bg-success bg-opacity-10">
+                            <div class="stat-value-sm text-success" id="impactTotalStock">0</div>
+                            <div class="stat-label-sm">Total Stock</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons Card -->
+    <div class="card border-0 shadow-sm sticky-top" style="top: 24px;">
+        <div class="card-header bg-white border-0 py-4">
+            <h5 class="card-title mb-0 text-dark fw-bold">
+                <i class="fas fa-bolt me-2 text-primary"></i> Quick Actions
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="d-grid gap-3">
+                <button type="button" id="createPOBtn" class="btn btn-primary py-3 fw-bold" disabled>
+                    <i class="fas fa-save me-2"></i> Create Purchase Order
+                </button>
+                
+                <a href="{{ url_for('admin_inventory_purchase') }}" class="btn btn-outline-danger py-3">
+                    <i class="fas fa-times me-2"></i> Cancel
+                </a>
+            </div>
+            
+            <!-- Help Text -->
+            <div class="mt-4 pt-3 border-top">
+                <div class="d-flex align-items-start">
+                    <i class="fas fa-lightbulb text-warning mt-1 me-3"></i>
+                    <div>
+                        <small class="text-dark d-block mb-1 fw-medium">How to Select Items</small>
+                        <small class="text-muted">
+                            1. Click the arrow to expand product<br>
+                            2. Check items (variants) you want to order<br>
+                            3. Adjust quantity and price as needed<br>
+                            4. Click "Create Purchase Order" to save
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+<!-- Shipping Edit Modal -->
+<div class="modal fade" id="shippingModal" tabindex="-1" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-primary text-white border-0 py-3">
+            <h5 class="modal-title fw-bold mb-0" style="font-size: 1rem;">
+                <i class="fas fa-shipping-fast me-2"></i> Shipping Cost
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" class="form-control" id="shippingInput" min="0" value="0" step="0.01">
+            </div>
+        </div>
+        <div class="modal-footer border-0 p-4 pt-0">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                Cancel
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="updateShippingBtn">
+                Update
+            </button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg">
+        <div class="modal-body p-5 text-center">
+            <div class="mb-4">
+                <div class="success-icon bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" 
+                     style="width: 80px; height: 80px;">
+                    <i class="fas fa-check text-success" style="font-size: 2.5rem;"></i>
+                </div>
+            </div>
+            <h5 class="mb-3 text-success">Success!</h5>
+            <p class="text-muted mb-4" id="successMessage">Purchase order created successfully</p>
+            <button type="button" class="btn btn-primary w-100" data-bs-dismiss="modal" id="continueBtn">
+                Continue
+            </button>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+/* Styles tetap sama */
+:root {
+    --primary-blue: #3498db;
+    --primary-blue-dark: #2980b9;
+    --primary-blue-light: #ebf5fb;
+    --secondary-blue: #5dade2;
+    --light-blue: #f8fafc;
+    --border-blue: #e2e8f0;
+    --text-dark: #2c3e50;
+    --text-gray: #718096;
+    --success-green: #10b981;
+    --warning-orange: #f59e0b;
+    --danger-red: #ef4444;
+}
+
+.card {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+    border-bottom: 1px solid var(--border-blue);
+}
+
+.form-control, .form-select {
+    border: 1px solid var(--border-blue);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(52, 152, 219, 0.2);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    color: var(--text-dark);
+    background-color: var(--light-blue);
+}
+
+.table td {
+    vertical-align: middle;
+    border-color: var(--border-blue);
+}
+
+.variant-container {
+    background-color: rgba(52, 152, 219, 0.02);
+}
+
+.variant-row {
+    transition: background-color 0.2s ease;
+}
+
+.variant-row:hover {
+    background-color: rgba(52, 152, 219, 0.05);
+}
+
+.product-header-row {
+    background-color: var(--light-blue);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.product-header-row:hover {
+    background-color: rgba(52, 152, 219, 0.05);
+}
+
+.expand-variants-btn {
+    transition: transform 0.3s ease;
+}
+
+.expand-variants-btn.expanded {
+    transform: rotate(90deg);
+}
+
+.variant-checkbox:checked {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+}
+
+.input-group-sm .form-control {
+    padding: 6px 10px;
+    font-size: 0.875rem;
+}
+
+.variant-quantity-input {
+    max-width: 60px;
+}
+
+.summary-item {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-blue);
+}
+
+.summary-item:last-child {
+    border-bottom: none;
+}
+
+.stat-card-sm {
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.stat-value-sm {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.stat-label-sm {
+    font-size: 0.75rem;
+    color: var(--text-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stock-bar {
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.stock-fill.bg-danger { background-color: #ef4444; }
+.stock-fill.bg-warning { background-color: #f59e0b; }
+.stock-fill.bg-success { background-color: #10b981; }
+
+.empty-state {
+    padding: 40px 20px;
+}
+
+.empty-state-icon {
+    color: #cbd5e1;
+}
+
+.empty-state-title {
+    color: var(--text-dark);
+    font-weight: 600;
+}
+
+.empty-state-description {
+    color: var(--text-gray);
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+.text-primary {
+    color: var(--primary-blue) !important;
+}
+
+.bg-blue-50 { background-color: rgba(52, 152, 219, 0.05); }
+.bg-blue-10 { background-color: rgba(52, 152, 219, 0.02); }
+.border-blue-200 { border-color: var(--border-blue); }
+
+/* Scrollbar styling */
+.table-responsive::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: var(--primary-blue);
+    border-radius: 4px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .page-title-main {
+        font-size: 1.5rem;
+    }
+    
+    .page-subtitle-main {
+        font-size: 0.875rem;
+    }
+    
+    .card-header {
+        padding: 1rem;
+    }
+    
+    .variant-row .row > div {
+        margin-bottom: 8px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let shippingCost = 0;
+let selectedItems = new Map(); // Map untuk menyimpan items yang dipilih
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeApp();
+});
+
+function initializeApp() {
+    initializeEventListeners();
+    updateSubmitButton();
+}
+
+function initializeEventListeners() {
+    // Expand/collapse product variants
+    document.querySelectorAll('.expand-variants-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            const variantRows = document.querySelector(`.variant-rows[data-product-id="${productId}"]`);
+            const icon = this.querySelector('i');
+            
+            if (variantRows.classList.contains('d-none')) {
+                variantRows.classList.remove('d-none');
+                this.classList.add('expanded');
+                icon.classList.remove('fa-chevron-right');
+                icon.classList.add('fa-chevron-down');
+            } else {
+                variantRows.classList.add('d-none');
+                this.classList.remove('expanded');
+                icon.classList.remove('fa-chevron-down');
+                icon.classList.add('fa-chevron-right');
+            }
+        });
+    });
+    
+    // Quantity controls
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.variant-quantity-decrease')) {
+            const button = e.target.closest('.variant-quantity-decrease');
+            const productId = button.dataset.productId;
+            const variantId = button.dataset.variantId === 'null' ? null : button.dataset.variantId;
+            adjustQuantity(productId, variantId, -1);
+        }
+        
+        if (e.target.closest('.variant-quantity-increase')) {
+            const button = e.target.closest('.variant-quantity-increase');
+            const productId = button.dataset.productId;
+            const variantId = button.dataset.variantId === 'null' ? null : button.dataset.variantId;
+            adjustQuantity(productId, variantId, 1);
+        }
+    });
+    
+    // Price and quantity input changes
+    document.addEventListener('input', function(e) {
+        if (e.target.classList.contains('variant-price-input') || e.target.classList.contains('variant-quantity-input')) {
+            const productId = e.target.dataset.productId;
+            const variantId = e.target.dataset.variantId === 'null' ? null : e.target.dataset.variantId;
+            updateItemTotal(productId, variantId);
+            calculateSummary();
+            updateSubmitButton();
+        }
+    });
+    
+    // Checkbox changes
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('variant-checkbox')) {
+            updateItemSelection(e.target);
+            calculateSummary();
+            updateSubmitButton();
+        }
+    });
+    
+    // Select all checkbox
+    const selectAllCheckbox = document.getElementById('selectAllItems');
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.variant-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+                updateItemSelection(checkbox);
+            });
+            calculateSummary();
+            updateSubmitButton();
+        });
+    }
+    
+    // Deselect all button
+    const deselectAllBtn = document.getElementById('deselectAllBtn');
+    if (deselectAllBtn) {
+        deselectAllBtn.addEventListener('click', function() {
+            const checkboxes = document.querySelectorAll('.variant-checkbox:checked');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+                updateItemSelection(checkbox);
+            });
+            calculateSummary();
+            updateSubmitButton();
+        });
+    }
+    
+    // Refresh products button
+    const refreshProductsBtn = document.getElementById('refreshProductsBtn');
+    if (refreshProductsBtn) {
+        refreshProductsBtn.addEventListener('click', function() {
+            location.reload();
+        });
+    }
+    
+    // Shipping edit button
+    const editShippingBtn = document.getElementById('editShippingBtn');
+    if (editShippingBtn) {
+        editShippingBtn.addEventListener('click', editShipping);
+    }
+    
+    // Update shipping button
+    const updateShippingBtn = document.getElementById('updateShippingBtn');
+    if (updateShippingBtn) {
+        updateShippingBtn.addEventListener('click', updateShipping);
+    }
+    
+    // Form submission button
+    const createPOBtn = document.getElementById('createPOBtn');
+    if (createPOBtn) {
+        createPOBtn.addEventListener('click', function() {
+            submitForm('create');
+        });
+    }
+    
+    // Success modal continue button
+    const continueBtn = document.getElementById('continueBtn');
+    if (continueBtn) {
+        continueBtn.addEventListener('click', function() {
+            window.location.href = "{{ url_for('admin_inventory_purchase') }}";
+        });
+    }
+    
+    // Outlet select change
+    const outletSelect = document.getElementById('outletSelect');
+    if (outletSelect) {
+        outletSelect.addEventListener('change', updateSubmitButton);
+    }
+}
+
+function adjustQuantity(productId, variantId, change) {
+    const variantIdStr = variantId === null ? 'null' : variantId;
+    const quantityInput = document.getElementById(`quantity_${productId}_${variantIdStr}`);
+    if (quantityInput) {
+        let currentValue = parseInt(quantityInput.value) || 1;
+        let newValue = currentValue + change;
+        
+        // Ensure minimum value of 1
+        if (newValue < 1) newValue = 1;
+        
+        quantityInput.value = newValue;
+        
+        // Update item total
+        updateItemTotal(productId, variantId);
+        
+        // Calculate summary
+        calculateSummary();
+        updateSubmitButton();
+    }
+}
+
+function updateItemTotal(productId, variantId) {
+    const variantIdStr = variantId === null ? 'null' : variantId;
+    const quantityInput = document.getElementById(`quantity_${productId}_${variantIdStr}`);
+    const priceInput = document.getElementById(`price_${productId}_${variantIdStr}`);
+    
+    if (!quantityInput || !priceInput) return;
+    
+    const price = parseFloat(priceInput.value) || 0;
+    const quantity = parseInt(quantityInput.value) || 1;
+    const total = price * quantity;
+    
+    // Update total display
+    const totalElement = document.getElementById(`total_${productId}_${variantIdStr}`);
+    if (totalElement) {
+        totalElement.textContent = formatCurrency(total);
+    }
+    
+    // Update selected items map if this item is selected
+    const itemKey = `${productId}_${variantId}`;
+    if (selectedItems.has(itemKey)) {
+        const item = selectedItems.get(itemKey);
+        item.price = price;
+        item.quantity = quantity;
+        item.total = total;
+    }
+}
+
+function updateItemSelection(checkbox) {
+    const itemValue = checkbox.value; // Format: productId_variantId
+    const productId = parseInt(checkbox.dataset.productId);
+    const variantIdRaw = checkbox.dataset.variantId;
+    const variantId = variantIdRaw === 'null' ? null : parseInt(variantIdRaw);
+    const productName = checkbox.dataset.productName;
+    const variantName = checkbox.dataset.variantName;
+    const sku = checkbox.dataset.variantSku;
+    
+    // Create unique key for map
+    const itemKey = `${productId}_${variantId}`;
+    
+    if (checkbox.checked) {
+        // Add to selected items
+        const variantIdStr = variantId === null ? 'null' : variantId;
+        const quantityInput = document.getElementById(`quantity_${productId}_${variantIdStr}`);
+        const priceInput = document.getElementById(`price_${productId}_${variantIdStr}`);
+        
+        const price = parseFloat(priceInput.value) || 0;
+        const quantity = parseInt(quantityInput.value) || 1;
+        const total = price * quantity;
+        
+        selectedItems.set(itemKey, {
+            id: productId,
+            variant_id: variantId, // Simpan variant_id (null untuk main product)
+            name: productName,
+            variant_name: variantName,
+            sku: sku,
+            quantity: quantity,
+            price: price,
+            total: total
+        });
+        
+        console.log('Added item to selection:', {
+            id: productId,
+            variant_id: variantId,
+            name: productName,
+            variant_name: variantName,
+            quantity: quantity,
+            price: price,
+            total: total
+        });
+    } else {
+        // Remove from selected items
+        selectedItems.delete(itemKey);
+        console.log('Removed item from selection:', itemKey);
+    }
+    
+    updateSelectionDisplay();
+    updateSelectAllState();
+}
+
+function updateSelectionDisplay() {
+    const selectedCount = selectedItems.size;
+    const summarySection = document.getElementById('selectedItemsSummary');
+    
+    // Update selected count display
+    const countText = selectedCount === 1 ? '1 item selected' : `${selectedCount} items selected`;
+    document.getElementById('selectedCount').textContent = countText;
+    
+    // Show/hide summary section
+    if (selectedCount > 0) {
+        summarySection.style.display = 'block';
+    } else {
+        summarySection.style.display = 'none';
+    }
+}
+
+function updateSelectAllState() {
+    const selectAllCheckbox = document.getElementById('selectAllItems');
+    if (!selectAllCheckbox) return;
+    
+    const checkboxes = document.querySelectorAll('.variant-checkbox');
+    const checkedCount = selectedItems.size;
+    
+    if (checkedCount === 0) {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+    } else if (checkedCount === checkboxes.length) {
+        selectAllCheckbox.checked = true;
+        selectAllCheckbox.indeterminate = false;
+    } else {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+
+function calculateSummary() {
+    let totalItems = 0;
+    let totalQuantity = 0;
+    let subtotal = 0;
+    
+    // Calculate from selected items map
+    selectedItems.forEach(item => {
+        totalItems++;
+        totalQuantity += item.quantity;
+        subtotal += item.total;
+    });
+    
+    const total = subtotal + shippingCost;
+    
+    // Update summary displays
+    document.getElementById('summaryItemCount').textContent = totalItems;
+    document.getElementById('summaryTotalQty').textContent = totalQuantity;
+    document.getElementById('summarySubtotal').textContent = formatCurrency(subtotal);
+    document.getElementById('shippingAmount').textContent = formatCurrency(shippingCost);
+    document.getElementById('summaryTotal').textContent = formatCurrency(total);
+    
+    // Update selected items summary
+    document.getElementById('totalAmount').textContent = formatCurrency(total);
+    
+    // Update inventory impact
+    document.getElementById('impactTotalItems').textContent = totalItems;
+    document.getElementById('impactTotalStock').textContent = totalQuantity;
+    
+    // Store calculated total in hidden input
+    document.getElementById('totalAmountInput').value = total;
+}
+
+function updateSubmitButton() {
+    const createPOBtn = document.getElementById('createPOBtn');
+    const outletSelect = document.getElementById('outletSelect');
+    
+    if (createPOBtn && outletSelect) {
+        const hasOutlet = outletSelect.value && outletSelect.value !== '';
+        const hasItems = selectedItems.size > 0;
+        
+        if (hasOutlet && hasItems) {
+            createPOBtn.disabled = false;
+        } else {
+            createPOBtn.disabled = true;
+        }
+    }
+}
+
+function submitForm(action) {
+    // Update action input
+    document.getElementById('actionInput').value = action;
+    
+    // Prepare form data
+    prepareFormData();
+    
+    // Check form validation
+    if (!validateForm()) {
+        return;
+    }
+    
+    // Show loading state
+    const button = document.getElementById('createPOBtn');
+    if (button) {
+        const originalHTML = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Creating...';
+        
+        // Submit the form
+        setTimeout(() => {
+            document.getElementById('createPOForm').submit();
+        }, 500);
+    }
+}
+
+function prepareFormData() {
+    // Convert selected items map to array
+    const selectedItemsArray = Array.from(selectedItems.values());
+    
+    // Format data untuk backend - PENTING: variant_id harus null untuk main product
+    const formattedItems = selectedItemsArray.map(item => {
+        return {
+            id: item.id,
+            variant_id: item.variant_id, // null untuk main product, angka untuk variant
+            quantity: item.quantity,
+            price: item.price,
+            total: item.total
+        };
+    });
+    
+    console.log('Formatted items for submission:', formattedItems);
+    
+    // Simpan ke hidden inputs
+    document.getElementById('selectedItemsInput').value = JSON.stringify(formattedItems);
+    document.getElementById('totalAmountInput').value = calculateTotal();
+}
+
+function calculateTotal() {
+    let total = 0;
+    selectedItems.forEach(item => {
+        total += item.total;
+    });
+    return total + shippingCost;
+}
+
+function validateForm() {
+    // Check outlet selection
+    const outletSelect = document.getElementById('outletSelect');
+    if (!outletSelect.value) {
+        showNotification('Please select an outlet', 'warning');
+        outletSelect.focus();
+        return false;
+    }
+    
+    // Check if at least one item is selected
+    if (selectedItems.size === 0) {
+        showNotification('Please select at least one item', 'warning');
+        return false;
+    }
+    
+    // Validate all price inputs for selected items
+    let hasInvalidPrice = false;
+    selectedItems.forEach((item, key) => {
+        const variantIdStr = item.variant_id === null ? 'null' : item.variant_id;
+        const priceInput = document.getElementById(`price_${item.id}_${variantIdStr}`);
+        if (priceInput) {
+            const price = parseFloat(priceInput.value);
+            if (isNaN(price) || price < 0) {
+                hasInvalidPrice = true;
+                priceInput.classList.add('is-invalid');
+            } else {
+                priceInput.classList.remove('is-invalid');
+            }
+        }
+    });
+    
+    if (hasInvalidPrice) {
+        showNotification('Please enter valid prices for all selected items (must be 0 or greater)', 'warning');
+        return false;
+    }
+    
+    return true;
+}
+
+function editShipping() {
+    const shippingInput = document.getElementById('shippingInput');
+    shippingInput.value = shippingCost;
+    
+    const modal = new bootstrap.Modal(document.getElementById('shippingModal'));
+    modal.show();
+}
+
+function updateShipping() {
+    const shippingInput = document.getElementById('shippingInput');
+    const newShippingCost = parseFloat(shippingInput.value) || 0;
+    
+    if (newShippingCost < 0) {
+        showNotification('Shipping cost cannot be negative', 'warning');
+        return;
+    }
+    
+    shippingCost = newShippingCost;
+    document.getElementById('shippingAmount').textContent = formatCurrency(shippingCost);
+    
+    const modal = bootstrap.Modal.getInstance(document.getElementById('shippingModal'));
+    modal.hide();
+    
+    calculateSummary();
+}
+
+function formatCurrency(amount) {
+    const num = parseFloat(amount) || 0;
+    return '$ ' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showNotification(message, type = 'info') {
+    // Remove any existing notifications
+    const existingAlerts = document.querySelectorAll('.alert.position-fixed');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Create alert element
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = `
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        min-width: 300px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border: none;
+        border-radius: 8px;
+    `;
+    
+    const icon = type === 'success' ? 'check-circle' : 
+                type === 'danger' ? 'exclamation-circle' : 
+                type === 'warning' ? 'exclamation-triangle' : 'info-circle';
+    
+    alertDiv.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="fas fa-${icon} me-3" style="font-size: 1.25rem;"></i>
+            <div class="flex-grow-1">
+                <strong>${type.charAt(0).toUpperCase() + type.slice(1)}</strong><br>
+                ${message}
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Add to body
+    document.body.appendChild(alertDiv);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+// Show success message from server if any
+{% if success %}
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(() => {
+            const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+            document.getElementById('successMessage').textContent = "{{ success|default('Purchase order created successfully') }}";
+            successModal.show();
+        }, 500);
+    });
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,1026 @@
+{% extends "admin/layout.html" %}
+{% block title %}Analytics Dashboard - ERP System{% endblock %}
+{% block page_title %}📊 Analytics Dashboard{% endblock %}
+
+{% block content %}
+<!-- ================= FILTER SECTION ================= -->
+<div class="card mb-4 print-hide">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-9">
+        <div class="btn-group" role="group">
+          <button type="button" class="btn btn-outline-primary filter-btn active" data-period="today">Hari Ini</button>
+          <button type="button" class="btn btn-outline-primary filter-btn" data-period="week">7 Hari</button>
+          <button type="button" class="btn btn-outline-primary filter-btn" data-period="month">30 Hari</button>
+          <button type="button" class="btn btn-outline-primary filter-btn" data-period="year">Tahun Ini</button>
+        </div>
+        <div class="btn-group ms-2" role="group">
+          <button type="button" class="btn btn-outline-secondary filter-btn" data-period="custom">
+            <i class="fas fa-calendar-alt"></i> Custom
+          </button>
+        </div>
+      </div>
+      <div class="col-md-3 text-end">
+        <button class="btn btn-success" onclick="printReport()">
+          <i class="fas fa-print"></i> Print Report
+        </button>
+      </div>
+    </div>
+    <div id="customDateRange" class="row mt-3" style="display: none;">
+      <div class="col-md-4">
+        <label>Start Date</label>
+        <input type="date" id="startDate" class="form-control" value="{{ start_date }}">
+      </div>
+      <div class="col-md-4">
+        <label>End Date</label>
+        <input type="date" id="endDate" class="form-control" value="{{ end_date }}">
+      </div>
+      <div class="col-md-4">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary w-100" onclick="applyCustomFilter()">Apply</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PRINTABLE REPORT AREA ================= -->
+<div id="printableReport">
+  <!-- Report Header -->
+  <div class="report-header text-center mb-4 d-print-block" style="display: none;">
+    <h2>Analytics Report</h2>
+    <p class="text-muted">ERP System - {{ current_user.username }}</p>
+    <p>Period: <span id="reportPeriod"></span></p>
+    <hr>
+  </div>
+
+  <!-- ================= MAIN KPI METRICS ================= -->
+  <div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-primary h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                Total Revenue
+              </div>
+              <div class="h5 mb-0 fw-bold text-gray-800 kpi-metric" data-metric="revenue">
+                Rp {{ "{:,.0f}".format(total_sales | default(0)) }}
+              </div>
+              <div class="mt-2 mb-0 text-muted text-xs">
+                <span class="text-success me-2"><i class="fas fa-arrow-up"></i> <span id="revenueChange">12%</span></span>
+                <span>vs last period</span>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-dollar-sign fa-2x text-primary"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-success h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                Total Transactions
+              </div>
+              <div class="h5 mb-0 fw-bold text-gray-800 kpi-metric" data-metric="transactions">
+                {{ total_transactions | default(0) }}
+              </div>
+              <div class="mt-2 mb-0 text-muted text-xs">
+                <span class="text-success me-2"><i class="fas fa-arrow-up"></i> <span id="transactionsChange">8%</span></span>
+                <span>vs last period</span>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-shopping-cart fa-2x text-success"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-info h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div class="text-xs fw-bold text-info text-uppercase mb-1">
+                Average Transaction
+              </div>
+              <div class="h5 mb-0 fw-bold text-gray-800 kpi-metric" data-metric="avg_transaction">
+                Rp {{ "{:,.0f}".format((total_sales/total_transactions) if total_transactions > 0 else 0) }}
+              </div>
+              <div class="mt-2 mb-0 text-muted text-xs">
+                <span class="text-success me-2"><i class="fas fa-arrow-up"></i> <span id="avgTransactionChange">5%</span></span>
+                <span>vs last period</span>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-chart-line fa-2x text-info"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-warning h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                Net Cash Flow
+              </div>
+              <div class="h5 mb-0 fw-bold text-gray-800 kpi-metric" data-metric="net_cash">
+                Rp {{ "{:,.0f}".format(net_cash | default(0)) }}
+              </div>
+              <div class="mt-2 mb-0 text-muted text-xs">
+                <span id="cashFlowIndicator">
+                  <span class="{{ 'text-success' if net_cash >= 0 else 'text-danger' }} me-2">
+                    <i class="fas {{ 'fa-arrow-up' if net_cash >= 0 else 'fa-arrow-down' }}"></i>
+                    {{ ((net_cash/(cash_in if cash_in > 0 else 1))*100)|round(1) }}%
+                  </span>
+                </span>
+                <span>cash efficiency</span>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-piggy-bank fa-2x text-warning"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CHARTS SECTION ================= -->
+  <div class="row mb-4">
+    <div class="col-xl-8 col-lg-7">
+      <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between print-hide">
+          <h6 class="m-0 fw-bold text-primary">Sales & Cash Flow Trends</h6>
+          <div class="dropdown no-arrow">
+            <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink" 
+               data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in"
+                 aria-labelledby="dropdownMenuLink">
+              <div class="dropdown-header">Chart Options:</div>
+              <a class="dropdown-item" href="#" onclick="toggleDataset('sales')">Toggle Sales</a>
+              <a class="dropdown-item" href="#" onclick="toggleDataset('cash_in')">Toggle Cash In</a>
+              <a class="dropdown-item" href="#" onclick="toggleDataset('cash_out')">Toggle Cash Out</a>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-area">
+            <canvas id="combinedChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-5">
+      <div class="card shadow mb-4">
+        <div class="card-header py-3">
+          <h6 class="m-0 fw-bold text-primary">Payment Methods Distribution</h6>
+        </div>
+        <div class="card-body">
+          <div class="chart-pie pt-4">
+            <canvas id="paymentMethodChart"></canvas>
+          </div>
+          <div class="mt-4 text-center small">
+            <span class="mr-2">
+              <i class="fas fa-circle text-primary"></i> Cash
+            </span>
+            <span class="mr-2">
+              <i class="fas fa-circle text-success"></i> QRIS
+            </span>
+            <span class="mr-2">
+              <i class="fas fa-circle text-info"></i> E-Wallet
+            </span>
+            <span class="mr-2">
+              <i class="fas fa-circle text-warning"></i> Transfer
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PERFORMANCE SECTION ================= -->
+  <div class="row">
+    <!-- Cashier Performance -->
+    <div class="col-xl-6 col-lg-6">
+      <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+          <h6 class="m-0 fw-bold text-primary">
+            <i class="fas fa-user-tie me-2"></i>Top Cashier Performance
+          </h6>
+          <a href="{{ url_for('admin_analytics') }}?tab=cashiers" class="btn btn-sm btn-primary print-hide">
+            View All
+          </a>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="bg-light">
+                <tr>
+                  <th>Rank</th>
+                  <th>Cashier</th>
+                  <th>Transactions</th>
+                  <th>Sales</th>
+                  <th>Avg. Sale</th>
+                  <th>Performance</th>
+                </tr>
+              </thead>
+              <tbody id="cashierTableBody">
+                {% for cashier in cashier_stats %}
+                {% set idx = loop.index0 %}
+                <tr>
+                  <td>
+                    <span class="badge bg-{{ ['primary', 'secondary', 'warning'][idx] if idx < 3 else 'light' }}">
+                      #{{ idx + 1 }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+                           style="width: 32px; height: 32px;">
+                        {{ cashier.username[0].upper() if cashier.username else 'C' }}
+                      </div>
+                      <div>
+                        <div class="fw-bold">{{ cashier.username or 'Unknown' }}</div>
+                        <small class="text-muted">Cashier</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="fw-bold">{{ cashier.total_transactions }}</td>
+                  <td class="text-primary fw-bold">
+                    Rp {{ "{:,.0f}".format(cashier.total_sales) }}
+                  </td>
+                  <td>
+                    Rp {{ "{:,.0f}".format((cashier.total_sales/cashier.total_transactions) if cashier.total_transactions > 0 else 0) }}
+                  </td>
+                  <td>
+                    <div class="progress" style="height: 6px;">
+                      <div class="progress-bar bg-success" 
+                           style="width: {{ ((cashier.total_sales/total_sales*100) if total_sales > 0 else 0)|round(1) }}%">
+                      </div>
+                    </div>
+                    <small class="text-muted">
+                      {{ ((cashier.total_sales/total_sales*100) if total_sales > 0 else 0)|round(1) }}%
+                    </small>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">
+                    <i class="fas fa-users fa-2x mb-2"></i><br>
+                    No cashier data available
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cash Drawer Status -->
+    <div class="col-xl-6 col-lg-6">
+      <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+          <h6 class="m-0 fw-bold text-primary">
+            <i class="fas fa-cash-register me-2"></i>Cash Drawer Status
+          </h6>
+          <div class="dropdown print-hide">
+            <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" 
+                    data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fas fa-filter"></i> Filter
+            </button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#" onclick="filterDrawers('all')">All</a></li>
+              <li><a class="dropdown-item" href="#" onclick="filterDrawers('open')">Open Only</a></li>
+              <li><a class="dropdown-item" href="#" onclick="filterDrawers('closed')">Closed Only</a></li>
+              <li><a class="dropdown-item" href="#" onclick="filterDrawers('reconciled')">Reconciled</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover" id="drawerTable">
+              <thead class="bg-light">
+                <tr>
+                  <th>Drawer</th>
+                  <th>Cashier</th>
+                  <th>Status</th>
+                  <th>Opening</th>
+                  <th>Actual Cash</th>
+                  <th>Difference</th>
+                  <th class="print-hide">Action</th>
+                </tr>
+              </thead>
+              <tbody id="drawerTableBody">
+                {% for drawer in recent_drawers %}
+                <tr data-status="{{ drawer.status }}">
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+                           style="width: 32px; height: 32px;">
+                        <i class="fas fa-drawer"></i>
+                      </div>
+                      <div>
+                        <div class="fw-bold">#{{ drawer.drawer_number }}</div>
+                        <small class="text-muted">{{ drawer.opened_at.strftime('%d/%m %H:%M') if drawer.opened_at else 'N/A' }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="fw-bold">{{ drawer.cashier.username if drawer.cashier else 'Unknown' }}</td>
+                  <td>
+                    <span class="badge bg-{{ 
+                      'success' if drawer.status == 'open' 
+                      else 'secondary' if drawer.status == 'closed' 
+                      else 'primary' if drawer.status == 'reconciled' 
+                      else 'warning' 
+                    }} text-capitalize">
+                      {{ drawer.status }}
+                    </span>
+                  </td>
+                  <td class="text-info fw-bold">
+                    Rp {{ "{:,.0f}".format(drawer.opening_balance | default(0)) }}
+                  </td>
+                  <td class="text-success fw-bold">
+                    Rp {{ "{:,.0f}".format(drawer.actual_cash | default(0)) }}
+                  </td>
+                  <td class="{{ 'text-danger' if (drawer.difference | default(0)) < 0 else 'text-success' }} fw-bold">
+                    Rp {{ "{:,.0f}".format(drawer.difference | default(0)) }}
+                  </td>
+                  <td class="print-hide">
+                    <button class="btn btn-sm btn-outline-primary" 
+                            onclick="viewDrawerDetails({{ drawer.id }})">
+                      <i class="fas fa-eye"></i>
+                    </button>
+                    {% if drawer.status == 'open' %}
+                    <button class="btn btn-sm btn-outline-warning" 
+                            onclick="reconcileDrawer({{ drawer.id }})">
+                      <i class="fas fa-calculator"></i>
+                    </button>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="7" class="text-center py-4 text-muted">
+                    <i class="fas fa-cash-register fa-2x mb-2"></i><br>
+                    No cash drawer data available
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-3 text-center print-hide">
+            <a href="{{ url_for('admin_cashdrawer') }}" class="btn btn-outline-primary btn-sm">
+              <i class="fas fa-external-link-alt me-1"></i> Go to Cash Drawer Management
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= QUICK INSIGHTS ================= -->
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="card shadow">
+      <div class="card-header py-3">
+        <h6 class="m-0 fw-bold text-primary">
+          <i class="fas fa-lightbulb me-2"></i>Quick Insights
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <div class="d-flex align-items-center mb-3">
+              <div class="avatar-sm bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                   style="width: 40px; height: 40px;">
+                <i class="fas fa-chart-line"></i>
+              </div>
+              <div>
+                <div class="fw-bold">Peak Hour</div>
+                <div class="text-muted">14:00 - 16:00</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="d-flex align-items-center mb-3">
+              <div class="avatar-sm bg-warning text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                   style="width: 40px; height: 40px;">
+                <i class="fas fa-box"></i>
+              </div>
+              <div>
+                <div class="fw-bold">Low Stock Items</div>
+                <div class="text-muted">12 items need attention</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="d-flex align-items-center mb-3">
+              <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                   style="width: 40px; height: 40px;">
+                <i class="fas fa-user-clock"></i>
+              </div>
+              <div>
+                <div class="fw-bold">Best Cashier</div>
+                <div class="text-muted">{{ cashier_stats[0].username if cashier_stats and cashier_stats[0] else 'N/A' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+<script>
+// Global variables
+let combinedChart, paymentChart;
+let currentPeriod = 'week';
+
+// Initialize Charts
+document.addEventListener('DOMContentLoaded', function() {
+  // Combined Chart
+  const combinedCtx = document.getElementById('combinedChart').getContext('2d');
+  combinedChart = new Chart(combinedCtx, {
+    type: 'line',
+    data: {
+      labels: {{ chart_labels | tojson }},
+      datasets: [
+        {
+          label: 'Sales Revenue',
+          data: {{ chart_revenue_data | map('int') | list | tojson if chart_revenue_data else [] }},
+          borderColor: '#4e73df',
+          backgroundColor: 'rgba(78, 115, 223, 0.05)',
+          tension: 0.4,
+          fill: true,
+          borderWidth: 2
+        },
+        {
+          label: 'Cash In',
+          data: {{ chart_cash_in | tojson if chart_cash_in else [] }},
+          borderColor: '#1cc88a',
+          backgroundColor: 'rgba(28, 200, 138, 0.1)',
+          tension: 0.4,
+          fill: false,
+          borderWidth: 2
+        },
+        {
+          label: 'Cash Out',
+          data: {{ chart_cash_out | tojson if chart_cash_out else [] }},
+          borderColor: '#e74a3b',
+          backgroundColor: 'rgba(231, 74, 59, 0.1)',
+          tension: 0.4,
+          fill: false,
+          borderWidth: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+        },
+        tooltip: {
+          mode: 'index',
+          intersect: false,
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              label += 'Rp ' + context.parsed.y.toLocaleString('id-ID');
+              return label;
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return 'Rp ' + value.toLocaleString('id-ID');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Payment Method Chart
+  const paymentCtx = document.getElementById('paymentMethodChart').getContext('2d');
+  paymentChart = new Chart(paymentCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Cash', 'QRIS', 'E-Wallet', 'Transfer'],
+      datasets: [{
+        data: [65, 15, 12, 8],
+        backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e'],
+        hoverBackgroundColor: ['#2e59d9', '#17a673', '#2c9faf', '#f4b619'],
+        hoverOffset: 4,
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        datalabels: {
+          formatter: (value, ctx) => {
+            return value + '%';
+          },
+          color: '#fff',
+          font: {
+            weight: 'bold',
+            size: 12
+          }
+        }
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  // Initialize filter buttons
+  initFilterButtons();
+});
+
+// Filter Functions
+function initFilterButtons() {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      
+      const period = this.dataset.period;
+      currentPeriod = period;
+      
+      const customRange = document.getElementById('customDateRange');
+      
+      if (period === 'custom') {
+        customRange.style.display = 'block';
+      } else {
+        customRange.style.display = 'none';
+        loadAnalyticsData(period);
+      }
+    });
+  });
+}
+
+function loadAnalyticsData(period) {
+  showLoading();
+  
+  fetch(`/api/admin/analytics/filter?period=custom&start_date=${startDate}&end_date=${endDate}`)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (data.success) {
+        // Update report period text
+        updateReportPeriod(period);
+        // Update KPI metrics
+        updateKPIMetrics(data.stats);
+        // Update charts
+        updateCharts(data.charts);
+        // Update tables
+        updateTables(data.tables);
+      } else {
+        showError(data.message || 'Failed to load data');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      showError('Failed to load analytics data');
+    })
+    .finally(() => {
+      hideLoading();
+    });
+}
+
+function updateReportPeriod(period) {
+  const periodText = {
+    'today': 'Hari Ini',
+    'week': '7 Hari Terakhir',
+    'month': '30 Hari Terakhir',
+    'year': 'Tahun Ini',
+    'custom': 'Periode Custom'
+  };
+  
+  document.getElementById('reportPeriod').textContent = periodText[period] || period;
+}
+
+function updateKPIMetrics(stats) {
+  // Update revenue
+  document.querySelector('[data-metric="revenue"]').textContent = 
+    'Rp ' + stats.revenue.toLocaleString('id-ID');
+  
+  // Update transactions
+  document.querySelector('[data-metric="transactions"]').textContent = 
+    stats.transactions.toLocaleString('id-ID');
+  
+  // Update average transaction
+  const avgTransaction = stats.transactions > 0 ? stats.revenue / stats.transactions : 0;
+  document.querySelector('[data-metric="avg_transaction"]').textContent = 
+    'Rp ' + avgTransaction.toLocaleString('id-ID', {maximumFractionDigits: 0});
+  
+  // Update net cash
+  document.querySelector('[data-metric="net_cash"]').textContent = 
+    'Rp ' + stats.net_cash.toLocaleString('id-ID');
+  
+  // Update change percentages
+  document.getElementById('revenueChange').textContent = 
+    (stats.revenue_change || 0).toFixed(1) + '%';
+  document.getElementById('transactionsChange').textContent = 
+    (stats.transactions_change || 0).toFixed(1) + '%';
+  document.getElementById('avgTransactionChange').textContent = 
+    (stats.revenue_change || 0).toFixed(1) + '%';
+  
+  // Update cash flow indicator
+  const cashFlowElem = document.getElementById('cashFlowIndicator');
+  const isPositive = stats.net_cash >= 0;
+  cashFlowElem.innerHTML = `
+    <span class="${isPositive ? 'text-success' : 'text-danger'} me-2">
+      <i class="fas ${isPositive ? 'fa-arrow-up' : 'fa-arrow-down'}"></i>
+      ${((stats.net_cash/(stats.cash_in || 1))*100).toFixed(1)}%
+    </span>
+  `;
+}
+
+function updateCharts(charts) {
+  if (combinedChart && charts.labels) {
+    combinedChart.data.labels = charts.labels;
+    combinedChart.data.datasets[0].data = charts.revenue || [];
+    combinedChart.data.datasets[1].data = charts.cash_in || [];
+    combinedChart.data.datasets[2].data = charts.cash_out || [];
+    combinedChart.update();
+  }
+}
+
+function updateTables(tables) {
+  // Update cashier table
+  if (tables.cashier_stats && tables.cashier_stats.length > 0) {
+    const tbody = document.getElementById('cashierTableBody');
+    tbody.innerHTML = '';
+    
+    tables.cashier_stats.forEach((cashier, idx) => {
+      const row = `
+        <tr>
+          <td>
+            <span class="badge bg-${idx < 3 ? ['primary', 'secondary', 'warning'][idx] : 'light'}">
+              #${idx + 1}
+            </span>
+          </td>
+          <td>
+            <div class="d-flex align-items-center">
+              <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+                   style="width: 32px; height: 32px;">
+                ${cashier.username ? cashier.username[0].toUpperCase() : 'C'}
+              </div>
+              <div>
+                <div class="fw-bold">${cashier.username || 'Unknown'}</div>
+                <small class="text-muted">Cashier</small>
+              </div>
+            </div>
+          </td>
+          <td class="fw-bold">${cashier.total_transactions}</td>
+          <td class="text-primary fw-bold">
+            Rp ${cashier.total_sales.toLocaleString('id-ID')}
+          </td>
+          <td>
+            Rp ${cashier.total_transactions > 0 ? 
+                (cashier.total_sales / cashier.total_transactions).toLocaleString('id-ID', {maximumFractionDigits: 0}) : 
+                '0'}
+          </td>
+          <td>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-success" 
+                   style="width: ${cashier.total_transactions > 0 ? (cashier.total_transactions / 100) * 100 : 0}%">
+              </div>
+            </div>
+            <small class="text-muted">
+              ${cashier.total_transactions}%
+            </small>
+          </td>
+        </tr>
+      `;
+      tbody.innerHTML += row;
+    });
+  }
+}
+
+function applyCustomFilter() {
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  
+  if (!startDate || !endDate) {
+    alert('Please select both start and end dates');
+    return;
+  }
+  
+  showLoading();
+  
+  fetch(`/api/admin/dashboard/filter?period=custom&start_date=${startDate}&end_date=${endDate}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        updateReportPeriod('custom');
+        updateKPIMetrics(data.stats);
+        updateCharts(data.charts);
+        updateTables(data.tables);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      showError('Failed to load custom filter data');
+    })
+    .finally(() => {
+      hideLoading();
+    });
+}
+
+// Print Function
+function printReport() {
+  // Show print header
+  document.querySelector('.report-header').style.display = 'block';
+  
+  // Hide non-printable elements
+  document.querySelectorAll('.print-hide').forEach(el => {
+    el.style.display = 'none';
+  });
+  
+  // Print the report area
+  const printContent = document.getElementById('printableReport').innerHTML;
+  const originalContent = document.body.innerHTML;
+  
+  document.body.innerHTML = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Analytics Report - ${new Date().toLocaleDateString('id-ID')}</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .report-header { text-align: center; margin-bottom: 30px; }
+        .card { border: 1px solid #ddd; border-radius: 5px; padding: 15px; margin-bottom: 20px; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .table th { background-color: #f8f9fa; }
+        .kpi-metric { font-size: 1.5rem; font-weight: bold; }
+        .chart-area { height: 300px; margin: 20px 0; }
+        @media print {
+          .no-print { display: none !important; }
+          body { padding: 0; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="report-header">
+        <h2>Analytics Report</h2>
+        <p>ERP System - {{ current_user.username }}</p>
+        <p>Period: <span id="reportPeriod">${document.getElementById('reportPeriod').textContent}</span></p>
+        <p>Printed: ${new Date().toLocaleDateString('id-ID')} ${new Date().toLocaleTimeString('id-ID')}</p>
+        <hr>
+      </div>
+      ${printContent}
+    </body>
+    </html>
+  `;
+  
+  window.print();
+  
+  // Restore original content
+  document.body.innerHTML = originalContent;
+  
+  // Restore visibility
+  document.querySelector('.report-header').style.display = 'none';
+  document.querySelectorAll('.print-hide').forEach(el => {
+    el.style.display = '';
+  });
+  
+  // Reinitialize charts and event listeners
+  setTimeout(() => {
+    window.location.reload();
+  }, 100);
+}
+
+// Utility Functions
+function showLoading() {
+  // Add loading overlay
+  const loadingDiv = document.createElement('div');
+  loadingDiv.id = 'loadingOverlay';
+  loadingDiv.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255,255,255,0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  `;
+  loadingDiv.innerHTML = `
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  `;
+  document.body.appendChild(loadingDiv);
+}
+
+function hideLoading() {
+  const loadingDiv = document.getElementById('loadingOverlay');
+  if (loadingDiv) {
+    loadingDiv.remove();
+  }
+}
+
+function showError(message) {
+  // Create error alert
+  const alertDiv = document.createElement('div');
+  alertDiv.className = 'alert alert-danger alert-dismissible fade show position-fixed';
+  alertDiv.style.cssText = `
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    max-width: 400px;
+  `;
+  alertDiv.innerHTML = `
+    <strong>Error!</strong> ${message}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  `;
+  document.body.appendChild(alertDiv);
+  
+  // Auto remove after 5 seconds
+  setTimeout(() => {
+    alertDiv.remove();
+  }, 5000);
+}
+
+function toggleDataset(datasetName) {
+  const meta = combinedChart.data.datasets.find(ds => 
+    ds.label.toLowerCase().includes(datasetName)
+  );
+  if (meta) {
+    meta.hidden = !meta.hidden;
+    combinedChart.update();
+  }
+}
+
+function filterDrawers(status) {
+  const rows = document.querySelectorAll('#drawerTableBody tr');
+  rows.forEach(row => {
+    if (status === 'all' || row.dataset.status === status) {
+      row.style.display = '';
+    } else {
+      row.style.display = 'none';
+    }
+  });
+}
+
+function viewDrawerDetails(drawerId) {
+  window.location.href = `/admin/cashdrawer/${drawerId}`;
+}
+
+function reconcileDrawer(drawerId) {
+  window.location.href = `/admin/cashdrawer/${drawerId}/reconcile`;
+}
+</script>
+
+<style>
+.avatar-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.card {
+  border-radius: 10px;
+  border: 1px solid #e3e6f0;
+}
+
+.card-header {
+  background-color: #f8f9fc;
+  border-bottom: 1px solid #e3e6f0;
+}
+
+.progress {
+  border-radius: 3px;
+}
+
+.border-left-primary {
+  border-left: 4px solid #4e73df !important;
+}
+.border-left-success {
+  border-left: 4px solid #1cc88a !important;
+}
+.border-left-info {
+  border-left: 4px solid #36b9cc !important;
+}
+.border-left-warning {
+  border-left: 4px solid #f6c23e !important;
+}
+
+.filter-btn.active {
+  background-color: #4e73df;
+  color: white;
+}
+
+.chart-area {
+  position: relative;
+  height: 300px;
+  width: 100%;
+}
+
+.chart-pie {
+  position: relative;
+  height: 250px;
+  width: 100%;
+}
+
+/* Print styles */
+@media print {
+  .print-hide {
+    display: none !important;
+  }
+  
+  .card {
+    border: 1px solid #000 !important;
+    break-inside: avoid;
+  }
+  
+  .chart-area, .chart-pie {
+    height: 200px;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  
+  a {
+    color: black !important;
+    text-decoration: none !important;
+  }
+  
+  .badge {
+    border: 1px solid #000 !important;
+    background: white !important;
+    color: black !important;
+  }
+  
+  .progress-bar {
+    background: #ccc !important;
+    color: black !important;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+</style>
+{% endblock %}

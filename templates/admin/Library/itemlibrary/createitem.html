@@ -1,0 +1,1085 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Create Item - BONUS CLOTHING{% endblock %}
+
+{% block page_title %}Create Item{% endblock %}
+{% block page_subtitle %}Add new product to your library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <form id="createItemForm" method="POST" enctype="multipart/form-data">
+        <div class="row">
+            <!-- Left Column - General Information -->
+            <div class="col-lg-8">
+                <!-- General Information Card -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-4">
+                        <h6 class="mb-0 fw-bold text-primary">GENERAL INFORMATION</h6>
+                        <p class="text-muted mb-0 mt-1" style="font-size: 0.875rem;">Basic product details and description</p>
+                    </div>
+                    <div class="card-body">
+                        <!-- Image for POS -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-dark mb-3">Product Image</label>
+                                <div class="image-upload-container border-2 border-dashed rounded-lg p-4 text-center bg-blue-50 position-relative" onclick="document.getElementById('productImage').click()" style="cursor: pointer; border-color: #e2e8f0; transition: all 0.3s;">
+                                    <div class="image-preview mb-3" id="imagePreview">
+                                        <div class="placeholder-image bg-white rounded-lg d-flex flex-column align-items-center justify-content-center" style="height: 140px; width: 140px; margin: 0 auto; border: 2px dashed #cbd5e0;">
+                                            <i class="fas fa-camera text-blue-400 mb-2" style="font-size: 2rem;"></i>
+                                            <small class="text-gray-500">Click to upload</small>
+                                            <small class="text-gray-400 mt-1" style="font-size: 0.75rem;">Max 5MB</small>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-primary btn-sm px-4">
+                                        <i class="fas fa-cloud-upload-alt me-2"></i> Upload Image
+                                    </button>
+                                </div>
+                                <input type="file" class="d-none" id="productImage" name="product_image" accept="image/*">
+                            </div>
+                            <div class="col-md-8">
+                                <!-- Product Name -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold text-dark mb-2">Product Name <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-lg border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" name="product_name" placeholder="Write product name..." required style="border-color: #e2e8f0;">
+                                </div>
+
+                                <!-- Category and Brand Row -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold text-dark mb-2">Category</label>
+                                        <select class="form-select border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" name="category" id="categorySelect" style="border-color: #e2e8f0;">
+                                            <option value="" selected>Uncategorized</option>
+                                            {% for category in categories %}
+                                            <option value="{{ category.name }}">{{ category.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold text-dark mb-2">Brand</label>
+                                        <input type="text" class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" name="brand" placeholder="Contoh: Nike, Adidas, H&M" style="border-color: #e2e8f0;">
+                                    </div>
+                                </div>
+
+                                <!-- Description -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-dark mb-2">Description</label>
+                                    <textarea class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" name="description" rows="4" placeholder="Write a detailed product description..." style="border-color: #e2e8f0;"></textarea>
+                                    <small class="text-muted mt-1 d-block">Describe the product features, materials, and specifications</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Variants Card -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0 fw-bold text-primary">PRODUCT VARIANTS</h6>
+                                <p class="text-muted mb-0 mt-1" style="font-size: 0.875rem;">Add different sizes, colors, or options</p>
+                            </div>
+                            <button type="button" class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addVariantModal">
+                                <i class="fas fa-plus-circle me-2"></i> Add Variant
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="variantsContainer">
+                            <!-- Variants will be added here dynamically -->
+                            <div class="text-center py-5" id="noVariantsMessage">
+                                <div class="mb-3">
+                                    <i class="fas fa-box-open text-blue-300" style="font-size: 3rem;"></i>
+                                </div>
+                                <h5 class="text-gray-500 mb-2">No Variants Added</h5>
+                                <p class="text-muted mb-4" style="max-width: 400px; margin: 0 auto;">
+                                    Create variants to manage different sizes, colors, or options for this product
+                                </p>
+                                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addVariantModal">
+                                    <i class="fas fa-plus me-2"></i> Add First Variant
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Inventory & Actions -->
+            <div class="col-lg-4">
+                <!-- Inventory Card -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-4">
+                        <h6 class="mb-0 fw-bold text-primary">INVENTORY SETTINGS</h6>
+                        <p class="text-muted mb-0 mt-1" style="font-size: 0.875rem;">Stock management and alerts</p>
+                    </div>
+                    <div class="card-body p-0">
+                        <!-- Start Tracking Toggle -->
+                        <div class="p-4 border-bottom">
+                            <div class="form-check form-switch d-flex align-items-center">
+                                <input class="form-check-input me-3" type="checkbox" id="trackInventory" name="track_inventory" style="width: 3em; height: 1.5em;" checked>
+                                <div>
+                                    <label class="form-check-label fw-bold text-dark d-block mb-1" for="trackInventory">
+                                        Enable Inventory Tracking
+                                    </label>
+                                    <small class="text-muted">
+                                        Track stock levels and receive low stock alerts
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Inventory Table (shown when trackInventory is checked) -->
+                        <div id="inventoryTableSection">
+                            <div class="p-4 border-bottom bg-blue-50">
+                                <div class="d-flex align-items-start">
+                                    <i class="fas fa-info-circle text-primary mt-1 me-3"></i>
+                                    <div>
+                                        <small class="text-dark d-block mb-1 fw-medium">
+                                            Important Note
+                                        </small>
+                                        <small class="text-muted">
+                                            Item stock cannot be changed after saving the item, so please make sure that it is correct!
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="table mb-0" id="inventoryTable">
+                                    <thead class="bg-blue-50">
+                                        <tr>
+                                            <th class="border-0 ps-4 py-3 text-dark fw-medium" style="font-size: 0.85rem;">VARIANT</th>
+                                            <th class="border-0 py-3 text-dark fw-medium text-center" style="font-size: 0.85rem;">TRACK</th>
+                                            <th class="border-0 py-3 text-dark fw-medium text-center" style="font-size: 0.85rem;">IN STOCK</th>
+                                            <th class="border-0 py-3 pe-4 text-dark fw-medium text-center" style="font-size: 0.85rem;">ALERT AT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="inventoryRows">
+                                        <!-- Variant rows will be added here dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="sticky-top" style="top: 24px; z-index: 10;">
+                    <div class="card border-0 shadow-lg">
+                        <div class="card-body">
+                            <div class="d-grid gap-3">
+                                <button type="submit" class="btn btn-primary btn-lg py-3 fw-bold">
+                                    <i class="fas fa-save me-2"></i> Save Product
+                                </button>
+                                <a href="{{ url_for('admin_items') }}" class="btn btn-outline-secondary btn-lg py-3">
+                                    <i class="fas fa-times me-2"></i> Cancel
+                                </a>
+                            </div>
+                            
+                            <div class="mt-4 pt-3 border-top">
+                                <div class="d-flex align-items-start">
+                                    <i class="fas fa-lightbulb text-warning mt-1 me-3"></i>
+                                    <div>
+                                        <small class="text-dark d-block mb-1 fw-medium">
+                                            Stock Limit Tip
+                                        </small>
+                                        <small class="text-muted">
+                                            To set stock limit for out of stock items in your POS during checkout, 
+                                            <a href="#" class="text-primary text-decoration-none fw-medium">click here</a>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Add Variant Modal -->
+<div class="modal fade" id="addVariantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white border-0 py-4">
+                <h5 class="modal-title fw-bold mb-0">
+                    <i class="fas fa-plus-circle me-2"></i> Add New Variant
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Variant Name -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark mb-2">Variant Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-lg border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" id="variantName" placeholder="e.g., Size Large, Color Blue, Material Cotton" style="border-color: #e2e8f0;">
+                    <small class="text-muted mt-1 d-block">Name that identifies this variant (required)</small>
+                </div>
+
+                <!-- Pricing and SKU Row -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark mb-2">Price <span class="text-danger">*</span></label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-blue-50 border-blue-200 text-dark fw-medium">$</span>
+                            <input type="number" class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" id="variantPrice" placeholder="0" min="0" step="0.01" style="border-color: #e2e8f0;">
+                        </div>
+                        <small class="text-muted mt-1 d-block">Selling price for this variant</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark mb-2">SKU (Stock Keeping Unit)</label>
+                        <input type="text" class="form-control form-control-lg border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" id="variantSku" placeholder="e.g., BONUS-TSHIRT-BLUE-L" style="border-color: #e2e8f0;">
+                        <small class="text-muted mt-1 d-block">Unique identifier for inventory (optional)</small>
+                    </div>
+                </div>
+
+                <!-- Barcode (Optional) -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark mb-2">Barcode</label>
+                    <input type="text" class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" id="variantBarcode" placeholder="e.g., 123456789012" style="border-color: #e2e8f0;">
+                    <small class="text-muted mt-1 d-block">Barcode for scanning at POS (optional)</small>
+                </div>
+
+                <!-- Weight and Dimensions -->
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark mb-2">Weight (grams)</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" id="variantWeight" placeholder="0" min="0" style="border-color: #e2e8f0;">
+                            <span class="input-group-text bg-blue-50 border-blue-200 text-dark">g</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark mb-2">Dimensions (cm)</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control border-blue-200 focus:border-primary focus:ring-2 focus:ring-blue-100" id="variantDimensions" placeholder="LxWxH" style="border-color: #e2e8f0;">
+                            <span class="input-group-text bg-blue-50 border-blue-200 text-dark">cm</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-primary px-4" onclick="addVariant()">
+                    <i class="fas fa-check me-2"></i> Add Variant
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+    /* CSS tetap sama dengan template awal */
+    :root {
+        --primary-blue: #3498db;
+        --primary-blue-dark: #2980b9;
+        --primary-blue-light: #ebf5fb;
+        --secondary-blue: #5dade2;
+        --light-blue: #f8fafc;
+        --border-blue: #e2e8f0;
+        --text-dark: #2c3e50;
+        --text-gray: #718096;
+        --success-green: #10b981;
+        --warning-orange: #f59e0b;
+        --danger-red: #ef4444;
+    }
+
+    body {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        min-height: 100vh;
+    }
+
+    .container-fluid {
+        padding: 24px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    /* Card Styling */
+    .card {
+        border-radius: 12px;
+        border: 1px solid var(--border-blue);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(52, 152, 219, 0.1) !important;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border-bottom: 1px solid var(--border-blue);
+    }
+
+    /* Form Controls */
+    .form-control, .form-select {
+        border: 1px solid var(--border-blue);
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-control-lg {
+        padding: 14px 18px;
+        font-size: 1rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+        outline: none;
+    }
+
+    .form-control-sm {
+        padding: 8px 12px;
+        font-size: 0.875rem;
+    }
+
+    /* Input Group */
+    .input-group-text {
+        background-color: var(--primary-blue-light);
+        border: 1px solid var(--border-blue);
+        color: var(--text-dark);
+        font-weight: 500;
+    }
+
+    /* Custom Switch */
+    .form-check-input {
+        width: 3em;
+        height: 1.5em;
+        border: 2px solid var(--border-blue);
+        cursor: pointer;
+    }
+
+    .form-check-input:checked {
+        background-color: var(--primary-blue);
+        border-color: var(--primary-blue);
+    }
+
+    .form-check-input:focus {
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+        border-color: var(--primary-blue);
+    }
+
+    /* Buttons */
+    .btn {
+        border-radius: 8px;
+        padding: 12px 24px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        border: none;
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--primary-blue) 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(52, 152, 219, 0.3);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid var(--primary-blue);
+        color: var(--primary-blue);
+        background: transparent;
+    }
+
+    .btn-outline-primary:hover {
+        background: var(--primary-blue);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    .btn-outline-secondary {
+        border: 2px solid var(--border-blue);
+        color: var(--text-gray);
+    }
+
+    .btn-outline-secondary:hover {
+        background: var(--light-blue);
+        border-color: var(--primary-blue);
+        color: var(--primary-blue);
+    }
+
+    .btn-lg {
+        padding: 16px 32px;
+        font-size: 1rem;
+    }
+
+    .btn-sm {
+        padding: 8px 16px;
+        font-size: 0.875rem;
+    }
+
+    /* Image Upload */
+    .image-upload-container {
+        border: 2px dashed var(--border-blue);
+        border-radius: 12px;
+        background: white;
+        transition: all 0.3s ease;
+    }
+
+    .image-upload-container:hover {
+        border-color: var(--primary-blue);
+        background: var(--primary-blue-light);
+        transform: translateY(-2px);
+    }
+
+    .placeholder-image {
+        border: 2px dashed var(--border-blue);
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        transition: all 0.3s ease;
+    }
+
+    .image-upload-container:hover .placeholder-image {
+        border-color: var(--primary-blue);
+        background: white;
+    }
+
+    /* Variant Items */
+    .variant-item {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border: 1px solid var(--border-blue);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .variant-item:hover {
+        border-color: var(--primary-blue);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .variant-details {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        margin-top: 8px;
+    }
+
+    .variant-detail-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-gray);
+        font-size: 0.875rem;
+    }
+
+    /* Table Styling */
+    #inventoryTable th {
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        color: var(--text-gray);
+        background: var(--primary-blue-light);
+    }
+
+    #inventoryTable td {
+        vertical-align: middle;
+        padding: 16px 12px;
+        border-bottom: 1px solid var(--border-blue);
+    }
+
+    /* Modal Styling */
+    .modal-content {
+        border-radius: 16px;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        border-bottom: none;
+    }
+
+    .btn-close-white {
+        filter: brightness(0) invert(1);
+        opacity: 0.8;
+    }
+
+    .btn-close-white:hover {
+        opacity: 1;
+    }
+
+    /* Text Colors */
+    .text-primary {
+        color: var(--primary-blue) !important;
+    }
+
+    .text-dark {
+        color: var(--text-dark) !important;
+    }
+
+    .text-muted {
+        color: var(--text-gray) !important;
+    }
+
+    /* Background Colors */
+    .bg-blue-50 {
+        background-color: var(--primary-blue-light) !important;
+    }
+
+    .border-blue-200 {
+        border-color: var(--border-blue) !important;
+    }
+
+    /* Sticky Sidebar */
+    .sticky-top {
+        position: sticky;
+        z-index: 10;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .container-fluid {
+            padding: 16px;
+        }
+        
+        .card-body {
+            padding: 20px !important;
+        }
+        
+        .btn-lg {
+            padding: 14px 24px;
+        }
+        
+        .modal-dialog {
+            margin: 16px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .container-fluid {
+            padding: 12px;
+        }
+        
+        .card-header {
+            padding: 20px !important;
+        }
+        
+        .form-control, .form-select {
+            padding: 10px 14px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+        }
+        
+        .variant-item {
+            padding: 16px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .modal-dialog {
+            margin: 8px;
+        }
+        
+        .modal-body {
+            padding: 20px !important;
+        }
+        
+        .btn-lg {
+            padding: 12px 20px;
+            font-size: 0.95rem;
+        }
+    }
+
+    /* Animation Classes */
+    .fade-in {
+        animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--light-blue);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--border-blue);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--primary-blue);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Image Preview
+        const imageInput = document.getElementById('productImage');
+        const imagePreview = document.getElementById('imagePreview');
+        
+        if (imageInput) {
+            imageInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    // Check file size (5MB limit)
+                    if (file.size > 5 * 1024 * 1024) {
+                        showAlert('File size must be less than 5MB', 'danger');
+                        this.value = '';
+                        return;
+                    }
+                    
+                    // Check file type
+                    if (!file.type.match('image.*')) {
+                        showAlert('Please select an image file', 'danger');
+                        this.value = '';
+                        return;
+                    }
+                    
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imagePreview.innerHTML = `
+                            <div class="text-center fade-in">
+                                <img src="${e.target.result}" 
+                                    alt="Preview" 
+                                    class="img-fluid rounded-lg shadow-sm" 
+                                    style="max-height: 160px; max-width: 160px; object-fit: cover;">
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetImage()">
+                                        <i class="fas fa-trash-alt me-2"></i> Remove Image
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        showAlert('Image uploaded successfully!', 'success');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // Track Inventory Toggle - Default CHECKED dan SHOW
+        const trackInventory = document.getElementById('trackInventory');
+        const inventoryTableSection = document.getElementById('inventoryTableSection');
+        
+        if (trackInventory) {
+            // Default: checked dan tampilkan
+            trackInventory.checked = true;
+            inventoryTableSection.style.display = 'block';
+            
+            trackInventory.addEventListener('change', function() {
+                if (this.checked) {
+                    inventoryTableSection.style.display = 'block';
+                    inventoryTableSection.classList.add('fade-in');
+                    // Enable semua input di tabel
+                    enableAllInventoryInputs(true);
+                } else {
+                    inventoryTableSection.style.display = 'none';
+                    // Disable semua input di tabel
+                    enableAllInventoryInputs(false);
+                }
+            });
+        }
+
+        // Form validation for product name
+        const productNameInput = document.querySelector('[name="product_name"]');
+        if (productNameInput) {
+            productNameInput.addEventListener('blur', function() {
+                if (!this.value.trim()) {
+                    this.classList.add('is-invalid');
+                    this.classList.remove('is-valid');
+                } else {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                }
+            });
+        }
+
+        // Auto-focus on variant modal when opened
+        const variantModal = document.getElementById('addVariantModal');
+        if (variantModal) {
+            variantModal.addEventListener('shown.bs.modal', function () {
+                document.getElementById('variantName').focus();
+            });
+        }
+    });
+
+    // Variants Management
+    let variantCounter = 0;
+    let variants = [];
+
+    function addVariant() {
+        const name = document.getElementById('variantName').value.trim();
+        const price = document.getElementById('variantPrice').value.trim();
+        const sku = document.getElementById('variantSku').value.trim();
+        const barcode = document.getElementById('variantBarcode').value.trim();
+        const weight = document.getElementById('variantWeight').value.trim();
+        const dimensions = document.getElementById('variantDimensions').value.trim();
+        
+        // Validation
+        if (!name) {
+            showAlert('Variant name is required', 'danger');
+            document.getElementById('variantName').focus();
+            return;
+        }
+        
+        if (!price || isNaN(price) || parseFloat(price) <= 0) {
+            showAlert('Please enter a valid price', 'danger');
+            document.getElementById('variantPrice').focus();
+            return;
+        }
+        
+        const variantId = `variant_${variantCounter++}`;
+        const variant = {
+            id: variantId,
+            name: name,
+            price: parseFloat(price).toFixed(2),
+            sku: sku,
+            barcode: barcode,
+            weight: weight,
+            dimensions: dimensions
+        };
+        
+        variants.push(variant);
+        
+        // Update variants display
+        updateVariantsDisplay();
+        
+        // Update inventory table
+        updateInventoryTable();
+        
+        // Show success message
+        showAlert(`Variant "${name}" added successfully!`, 'success');
+        
+        // Clear modal inputs
+        document.getElementById('variantName').value = '';
+        document.getElementById('variantPrice').value = '';
+        document.getElementById('variantSku').value = '';
+        document.getElementById('variantBarcode').value = '';
+        document.getElementById('variantWeight').value = '';
+        document.getElementById('variantDimensions').value = '';
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('addVariantModal'));
+        modal.hide();
+    }
+
+    function updateVariantsDisplay() {
+        const container = document.getElementById('variantsContainer');
+        const noVariantsMessage = document.getElementById('noVariantsMessage');
+        
+        if (variants.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5" id="noVariantsMessage">
+                    <div class="mb-3">
+                        <i class="fas fa-box-open text-blue-300" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="text-gray-500 mb-2">No Variants Added</h5>
+                    <p class="text-muted mb-4" style="max-width: 400px; margin: 0 auto;">
+                        Create variants to manage different sizes, colors, or options for this product
+                    </p>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addVariantModal">
+                        <i class="fas fa-plus me-2"></i> Add First Variant
+                    </button>
+                </div>
+            `;
+            return;
+        }
+        
+        let html = '';
+        variants.forEach((variant, index) => {
+            html += `
+                <div class="variant-item fade-in" id="variant-display-${variant.id}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-2">
+                                <h6 class="mb-0 fw-bold text-dark me-3">${variant.name}</h6>
+                                <span class="badge bg-primary bg-opacity-10 text-primary fw-medium px-3 py-1">
+                                    <i class="fas fa-tag me-1"></i> Variant
+                                </span>
+                            </div>
+                            <div class="variant-details">
+                                <div class="variant-detail-item">
+                                    <i class="fas fa-money-bill-wave text-success"></i>
+                                    <span class="fw-medium">$${formatCurrency(variant.price)}</span>
+                                </div>
+                                ${variant.sku ? `
+                                    <div class="variant-detail-item">
+                                        <i class="fas fa-barcode text-primary"></i>
+                                        <span class="fw-medium">${variant.sku}</span>
+                                    </div>
+                                ` : ''}
+                                ${variant.weight ? `
+                                    <div class="variant-detail-item">
+                                        <i class="fas fa-weight-hanging text-warning"></i>
+                                        <span class="fw-medium">${variant.weight}g</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeVariant('${variant.id}')" title="Remove Variant">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Hidden fields for form submission -->
+                    <input type="hidden" name="variant_names[]" value="${variant.name}">
+                    <input type="hidden" name="variant_prices[]" value="${variant.price}">
+                    <input type="hidden" name="variant_skus[]" value="${variant.sku}">
+                    <input type="hidden" name="variant_barcodes[]" value="${variant.barcode}">
+                    <input type="hidden" name="variant_weights[]" value="${variant.weight}">
+                    <input type="hidden" name="variant_dimensions[]" value="${variant.dimensions}">
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+    }
+
+    function updateInventoryTable() {
+        const tbody = document.getElementById('inventoryRows');
+        const isTrackingEnabled = document.getElementById('trackInventory').checked;
+        
+        // Clear existing rows
+        tbody.innerHTML = '';
+        
+        // Add variant rows
+        variants.forEach((variant, index) => {
+            const row = document.createElement('tr');
+            row.className = 'border-bottom fade-in';
+            row.innerHTML = `
+                <td class="ps-4 fw-medium text-dark py-3">${variant.name}</td>
+                <td class="text-center py-3">
+                    <div class="form-check form-switch d-inline-block">
+                        <input class="form-check-input" type="checkbox" id="trackVariantStock${index}" 
+                               name="variant_track_stock[]" value="${index}" ${isTrackingEnabled ? 'checked' : 'disabled'}>
+                        <label class="form-check-label" for="trackVariantStock${index}"></label>
+                    </div>
+                </td>
+                <td class="text-center py-3">
+                    <input type="number" class="form-control form-control-sm border-blue-200" 
+                           name="variant_in_stock[]" placeholder="0" min="0" 
+                           data-variant-index="${index}" style="width: 90px;" ${isTrackingEnabled ? '' : 'disabled'}>
+                </td>
+                <td class="pe-4 py-3 text-center">
+                    <input type="number" class="form-control form-control-sm border-blue-200" 
+                           name="variant_alert_at[]" placeholder="5" min="0" 
+                           data-variant-index="${index}" style="width: 90px;" ${isTrackingEnabled ? '' : 'disabled'}>
+                </td>
+            `;
+            tbody.appendChild(row);
+            
+            // Add event listener for the switch
+            const checkbox = row.querySelector(`#trackVariantStock${index}`);
+            checkbox.addEventListener('change', function() {
+                const stockFields = row.querySelectorAll(`input[data-variant-index="${index}"]`);
+                const isEnabled = this.checked && document.getElementById('trackInventory').checked;
+                stockFields.forEach(field => {
+                    field.disabled = !isEnabled;
+                    if (!isEnabled) field.value = '';
+                });
+            });
+        });
+    }
+
+    function enableAllInventoryInputs(enable) {
+        const checkboxes = document.querySelectorAll('input[name="variant_track_stock[]"]');
+        const stockInputs = document.querySelectorAll('input[name="variant_in_stock[]"], input[name="variant_alert_at[]"]');
+        
+        checkboxes.forEach(checkbox => {
+            checkbox.disabled = !enable;
+            if (!enable) checkbox.checked = false;
+        });
+        
+        stockInputs.forEach(input => {
+            input.disabled = !enable;
+            if (!enable) input.value = '';
+        });
+    }
+
+    function removeVariant(id) {
+        if (!confirm('Are you sure you want to remove this variant?')) {
+            return;
+        }
+        
+        const variantIndex = variants.findIndex(v => v.id === id);
+        if (variantIndex !== -1) {
+            variants.splice(variantIndex, 1);
+        }
+        
+        // Update displays
+        updateVariantsDisplay();
+        updateInventoryTable();
+        
+        showAlert('Variant removed successfully!', 'warning');
+    }
+
+    // Helper Functions
+    function resetImage() {
+        const imagePreview = document.getElementById('imagePreview');
+        imagePreview.innerHTML = `
+            <div class="placeholder-image bg-white rounded-lg d-flex flex-column align-items-center justify-content-center fade-in" style="height: 140px; width: 140px; margin: 0 auto; border: 2px dashed #cbd5e0;">
+                <i class="fas fa-camera text-blue-400 mb-2" style="font-size: 2rem;"></i>
+                <small class="text-gray-500">Click to upload</small>
+                <small class="text-gray-400 mt-1" style="font-size: 0.75rem;">Max 5MB</small>
+            </div>
+        `;
+        document.getElementById('productImage').value = '';
+        showAlert('Image removed', 'info');
+    }
+
+    function formatCurrency(value) {
+        const num = parseFloat(value) || 0;
+        return num.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function showAlert(message, type = 'info') {
+        // Create alert element
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border: none;
+            border-radius: 8px;
+        `;
+        
+        const icon = type === 'success' ? 'check-circle' : 
+                    type === 'danger' ? 'exclamation-circle' : 
+                    type === 'warning' ? 'exclamation-triangle' : 'info-circle';
+        
+        alertDiv.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas fa-${icon} me-3" style="font-size: 1.25rem;"></i>
+                <div class="flex-grow-1">${message}</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        // Add to body
+        document.body.appendChild(alertDiv);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // Form Validation
+    const form = document.getElementById('createItemForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Validate product name
+            const productName = form.querySelector('[name="product_name"]');
+            if (!productName.value.trim()) {
+                showAlert('Product name is required', 'danger');
+                productName.focus();
+                return false;
+            }
+            
+            // Check if at least one variant is added
+            if (variants.length === 0) {
+                showAlert('At least one variant is required', 'danger');
+                document.querySelector('[data-bs-target="#addVariantModal"]').focus();
+                return false;
+            }
+            
+            // Check if all variants have valid price
+            let allVariantsValid = true;
+            let invalidVariant = null;
+            
+            variants.forEach(variant => {
+                if (!variant.price || parseFloat(variant.price) <= 0) {
+                    allVariantsValid = false;
+                    invalidVariant = variant.name;
+                }
+            });
+            
+            if (!allVariantsValid) {
+                showAlert(`Variant "${invalidVariant}" must have a valid price`, 'danger');
+                return false;
+            }
+            
+            // Check inventory tracking if enabled
+            const trackInventory = document.getElementById('trackInventory').checked;
+            if (trackInventory) {
+                // Check variant tracking
+                const variantCheckboxes = form.querySelectorAll('input[name="variant_track_stock[]"]:checked');
+                variantCheckboxes.forEach(checkbox => {
+                    const variantIndex = checkbox.value;
+                    const stockInput = form.querySelector(`input[name="variant_in_stock[]"][data-variant-index="${variantIndex}"]`);
+                    if (!stockInput.value || parseInt(stockInput.value) < 0) {
+                        showAlert('Please enter a valid stock quantity for all tracked variants', 'danger');
+                        return false;
+                    }
+                });
+            }
+            
+            // Show loading state
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Saving...';
+            submitBtn.disabled = true;
+            
+            // Submit form
+            this.submit();
+            
+            return true;
+        });
+    }
+
+    // Auto-generate SKU
+    document.getElementById('variantName').addEventListener('blur', function() {
+        const variantName = this.value.trim();
+        const skuField = document.getElementById('variantSku');
+        
+        if (variantName && !skuField.value) {
+            // Simple SKU generation logic
+            const productName = document.querySelector('[name="product_name"]').value || 'ITEM';
+            const sku = productName.toUpperCase().replace(/\s+/g, '-') + '-' + 
+                       variantName.toUpperCase().replace(/\s+/g, '-') + '-' + 
+                       Math.random().toString(36).substr(2, 4).toUpperCase();
+            skuField.value = sku;
+        }
+    });
+</script>
+{% endblock %}

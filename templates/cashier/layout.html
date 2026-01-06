@@ -1,0 +1,1580 @@
+    <!DOCTYPE html>
+    <html lang="id" data-theme="light">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Dili Society - Kasir{% endblock %}</title>
+        
+        <!-- Bootstrap 5 CSS -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+        <!-- Bootstrap Icons -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+        <!-- Google Fonts -->
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <!-- Font Awesome -->
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+        <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logobg.png') }}">
+        <style>
+            :root {
+                /* Neptune Command Color Palette */
+                --navy-dark: #0F1A2F;
+                --navy-deep: #0d1529;
+                --royal-blue: #1D4ED8;
+                --light-blue: #60A5FA;
+                --blue-gradient: linear-gradient(135deg, #0F1A2F 0%, #1D4ED8 50%, #60A5FA 100%);
+                --blue-gradient-reverse: linear-gradient(135deg, #60A5FA 0%, #1D4ED8 50%, #0F1A2F 100%);
+                --gold-accent: #EAB308;
+                --gold-light: #FEF08A;
+                --white-pure: #FFFFFF;
+                --white-off: #F8FAFC;
+                --dark-text: #0F172A;
+                --muted-text: #334155;
+                --border-light: #CBD5E1;
+                --border-deep: #1D4ED8;
+                --shadow-soft: 0 4px 20px rgba(15, 26, 47, 0.08);
+                --shadow-medium: 0 8px 30px rgba(15, 26, 47, 0.12);
+                --shadow-deep: 0 15px 50px rgba(15, 26, 47, 0.2);
+                
+                /* Layout variables */
+                --sidebar-width: 280px;
+                --sidebar-collapsed: 80px;
+                --topbar-height: 70px;
+                --radius: 12px;
+                --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                --gradient-topbar: linear-gradient(135deg, #0F1A2F 0%, #1D4ED8 100%);
+            }
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background-color: var(--white-off);
+                color: var(--dark-text);
+                line-height: 1.6;
+                overflow-x: hidden;
+            }
+
+            h1, h2, h3, h4, h5, h6 {
+                font-family: 'Montserrat', sans-serif;
+                font-weight: 600;
+            }
+
+            /* ========== SIDEBAR STYLES ========== */
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                width: var(--sidebar-width);
+                background: var(--white-off);
+                box-shadow: 5px 0 30px rgba(15, 26, 47, 0.08);
+                z-index: 1100;
+                transition: var(--transition);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                border-right: 1px solid var(--border-light);
+            }
+
+            .sidebar.collapsed {
+                width: var(--sidebar-collapsed);
+            }
+
+            .sidebar-header {
+                padding: 20px 15px;
+                background: var(--white-off) !important;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: var(--topbar-height);
+                border-bottom: 1px solid var(--border-light);
+            }
+
+            .logo {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-decoration: none;
+                width: 100%;
+            }
+
+            .logo-image {
+                max-width: 80px;
+                max-height: 80px;
+                width: auto;
+                height: auto;
+                object-fit: contain;
+                transition: var(--transition);
+            }
+
+            .sidebar.collapsed .logo-image {
+                max-width: 50px;
+                max-height: 50px;
+            }
+
+            .logo-text {
+                display: none;
+            }
+
+            .nav-menu {
+                flex: 1;
+                padding: 20px 0;
+                overflow-y: auto;
+                background: var(--white-off);
+            }
+
+            .nav-menu::-webkit-scrollbar {
+                width: 4px;
+            }
+
+            .nav-menu::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .nav-menu::-webkit-scrollbar-thumb {
+                background: rgba(15, 26, 47, 0.1);
+                border-radius: 10px;
+            }
+
+            .nav-section {
+                padding: 0 20px 8px;
+                color: var(--muted-text);
+                font-size: 0.7rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                margin-top: 15px;
+                border-bottom: 1px solid var(--border-light);
+                font-family: 'Inter', sans-serif;
+            }
+
+            .sidebar.collapsed .nav-section {
+                display: none;
+            }
+
+            .nav-item {
+                padding: 4px 15px;
+            }
+
+            .nav-link {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--dark-text);
+                text-decoration: none;
+                padding: 10px 15px;
+                border-radius: 8px;
+                transition: var(--transition);
+                position: relative;
+                overflow: hidden;
+                font-weight: 500;
+                font-size: 0.9rem;
+                font-family: 'Inter', sans-serif;
+            }
+
+            .nav-link:hover {
+                background: rgba(15, 26, 47, 0.05);
+                color: var(--royal-blue);
+                transform: translateX(3px);
+            }
+
+            .nav-link.active {
+                background: rgba(29, 78, 216, 0.1);
+                color: var(--royal-blue);
+                box-shadow: 0 2px 8px rgba(29, 78, 216, 0.1);
+            }
+
+            .nav-link.active::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 3px;
+                height: 50%;
+                background: var(--royal-blue);
+                border-radius: 0 4px 4px 0;
+            }
+
+            .nav-link i {
+                font-size: 1.1rem;
+                width: 20px;
+                text-align: center;
+                flex-shrink: 0;
+                color: var(--muted-text);
+            }
+
+            .nav-link:hover i,
+            .nav-link.active i {
+                color: var(--royal-blue);
+            }
+
+            .nav-text {
+                flex: 1;
+                white-space: nowrap;
+                transition: opacity 0.3s;
+            }
+
+            .sidebar.collapsed .nav-text {
+                opacity: 0;
+                width: 0;
+                overflow: hidden;
+            }
+
+            /* Shift Status Badge */
+            .shift-badge {
+                background: linear-gradient(135deg, var(--royal-blue), var(--light-blue));
+                color: white;
+                padding: 3px 8px;
+                border-radius: 12px;
+                font-size: 0.7rem;
+                font-weight: 600;
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                transition: var(--transition);
+            }
+
+            .shift-badge.inactive {
+                background: linear-gradient(135deg, #64748B, #94A3B8);
+            }
+
+            .shift-badge i {
+                font-size: 0.6rem;
+            }
+
+            /* ========== TOPBAR STYLES ========== */
+            .topbar {
+                position: fixed;
+                top: 0;
+                left: var(--sidebar-width);
+                right: 0;
+                height: var(--topbar-height);
+                background: var(--white-off);
+                box-shadow: 0 2px 10px rgba(15, 26, 47, 0.05);
+                z-index: 1099;
+                transition: var(--transition);
+                border-bottom: 1px solid var(--border-light);
+            }
+
+            .sidebar.collapsed ~ .main-content .topbar {
+                left: var(--sidebar-collapsed);
+            }
+
+            .topbar-content {
+                height: 100%;
+                padding: 0 25px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .page-header {
+                display: flex;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .unified-toggle {
+                background: var(--white-pure);
+                border: 1px solid var(--border-light);
+                color: var(--royal-blue);
+                font-size: 1.3rem;
+                cursor: pointer;
+                padding: 8px;
+                border-radius: 8px;
+                transition: var(--transition);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 40px;
+                box-shadow: var(--shadow-soft);
+            }
+
+            .unified-toggle:hover {
+                background: var(--royal-blue);
+                color: var(--white-pure);
+                transform: scale(1.05);
+                box-shadow: 0 4px 15px rgba(29, 78, 216, 0.2);
+            }
+
+            .title-section {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .page-title {
+                font-size: 1.4rem;
+                font-weight: 700;
+                color: var(--navy-dark);
+                margin: 0;
+                letter-spacing: -0.3px;
+                font-family: 'Montserrat', sans-serif;
+            }
+
+            .page-subtitle {
+                font-size: 0.85rem;
+                color: var(--muted-text);
+                margin: 4px 0 0 0;
+                font-weight: 500;
+                font-family: 'Inter', sans-serif;
+                letter-spacing: 0.5px;
+            }
+
+            .topbar-actions {
+                display: flex;
+                align-items: center;
+                gap: 15px;
+            }
+
+            /* Shift Duration Display */
+            .shift-duration-display {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 15px;
+                background: var(--white-pure);
+                border-radius: 8px;
+                font-size: 0.85rem;
+                color: var(--navy-dark);
+                font-weight: 600;
+                border: 1px solid var(--border-light);
+                font-family: 'Montserrat', sans-serif;
+                box-shadow: var(--shadow-soft);
+                min-width: 120px;
+                justify-content: center;
+            }
+
+            .shift-duration-display i {
+                color: var(--gold-accent);
+                font-size: 1rem;
+            }
+
+            .shift-duration-display.active {
+                background: linear-gradient(135deg, rgba(29, 78, 216, 0.1), rgba(96, 165, 250, 0.1));
+                border-color: var(--royal-blue);
+            }
+
+            .shift-duration-display.inactive {
+                background: linear-gradient(135deg, rgba(100, 116, 139, 0.1), rgba(148, 163, 184, 0.1));
+                border-color: var(--border-light);
+                color: var(--muted-text);
+            }
+
+            /* Topbar Shift Status */
+            .shift-status-indicator {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 12px;
+                background: var(--white-pure);
+                border-radius: 8px;
+                border: 1px solid var(--border-light);
+                font-size: 0.85rem;
+                font-weight: 500;
+                box-shadow: var(--shadow-soft);
+            }
+
+            .shift-indicator-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #DC2626;
+            }
+
+            .shift-indicator-dot.active {
+                background: #16A34A;
+                animation: pulse 2s infinite;
+            }
+
+            @keyframes pulse {
+                0% { opacity: 1; }
+                50% { opacity: 0.5; }
+                100% { opacity: 1; }
+            }
+
+            .user-dropdown .dropdown-toggle {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                background: var(--white-pure);
+                border: 1px solid var(--border-light);
+                padding: 6px 12px;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: var(--transition);
+                color: var(--navy-dark);
+                box-shadow: var(--shadow-soft);
+            }
+
+            .user-dropdown .dropdown-toggle:hover {
+                background: var(--royal-blue);
+                color: var(--white-pure);
+                transform: scale(1.05);
+            }
+
+            .user-dropdown .dropdown-toggle:hover .user-name-small {
+                color: var(--white-pure);
+            }
+
+            .user-avatar-small {
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                background: var(--royal-blue);
+                color: var(--white-pure);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                font-size: 0.85rem;
+                flex-shrink: 0;
+                font-family: 'Montserrat', sans-serif;
+            }
+
+            .user-name-small {
+                font-weight: 600;
+                color: var(--navy-dark);
+                font-size: 0.85rem;
+                white-space: nowrap;
+                font-family: 'Inter', sans-serif;
+            }
+
+            /* Quick Actions Bar */
+            .quick-actions-bar {
+                background: var(--white-pure);
+                border-top: 1px solid var(--border-light);
+                padding: 10px 25px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .quick-actions-left, .quick-actions-right {
+                display: flex;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .quick-action-btn {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--muted-text);
+                text-decoration: none;
+                padding: 6px 12px;
+                border-radius: 6px;
+                font-size: 0.85rem;
+                font-weight: 500;
+                transition: var(--transition);
+                background: var(--white-off);
+                border: 1px solid var(--border-light);
+            }
+
+            .quick-action-btn:hover {
+                background: var(--royal-blue);
+                color: var(--white-pure);
+                border-color: var(--royal-blue);
+            }
+
+            .quick-action-btn i {
+                font-size: 0.9rem;
+            }
+
+            /* ========== MAIN CONTENT ========== */
+            .main-content {
+                margin-left: var(--sidebar-width);
+                padding-top: var(--topbar-height);
+                min-height: 100vh;
+                transition: var(--transition);
+                background: var(--white-off);
+            }
+
+            .sidebar.collapsed ~ .main-content {
+                margin-left: var(--sidebar-collapsed);
+            }
+
+            .content-wrapper {
+                padding: 25px;
+                min-height: calc(100vh - var(--topbar-height));
+            }
+
+            /* ========== FLASH MESSAGES ========== */
+            .flash-container {
+                padding: 20px 25px 0;
+            }
+
+            .alert {
+                border-radius: 12px;
+                border: none;
+                padding: 15px 20px;
+                box-shadow: var(--shadow-soft);
+                margin-bottom: 20px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                font-weight: 500;
+                font-family: 'Inter', sans-serif;
+            }
+
+            .alert i {
+                font-size: 1.2rem;
+            }
+
+            .alert-danger {
+                background: linear-gradient(135deg, #FEE2E2, #FECACA);
+                color: #7F1D1D;
+                border-left: 4px solid #DC2626;
+            }
+
+            .alert-success {
+                background: linear-gradient(135deg, #DCFCE7, #BBF7D0);
+                color: #14532D;
+                border-left: 4px solid #16A34A;
+            }
+
+            .alert-warning {
+                background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+                color: #92400E;
+                border-left: 4px solid #F59E0B;
+            }
+
+            .alert-info {
+                background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
+                color: var(--navy-dark);
+                border-left: 4px solid var(--royal-blue);
+            }
+
+            /* ========== FOOTER ========== */
+            .main-footer {
+                background: var(--white-pure);
+                border-top: 1px solid var(--border-light);
+                padding: 15px 25px;
+                margin-left: var(--sidebar-width);
+                transition: var(--transition);
+            }
+
+            .sidebar.collapsed ~ .main-content + .main-footer {
+                margin-left: var(--sidebar-collapsed);
+            }
+
+            .footer-content {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .footer-left p {
+                margin: 0;
+                color: var(--muted-text);
+                font-size: 0.85rem;
+                font-family: 'Inter', sans-serif;
+            }
+
+            .footer-right {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+            }
+
+            .footer-action {
+                color: var(--muted-text);
+                text-decoration: none;
+                font-size: 0.85rem;
+                transition: var(--transition);
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .footer-action:hover {
+                color: var(--royal-blue);
+            }
+
+            /* ========== RESPONSIVE DESIGN ========== */
+            @media (max-width: 1200px) {
+                .sidebar {
+                    width: var(--sidebar-collapsed);
+                }
+
+                .sidebar .nav-text,
+                .sidebar .nav-section {
+                    display: none !important;
+                }
+
+                .sidebar .shift-badge {
+                    display: none !important;
+                }
+
+                .topbar {
+                    left: var(--sidebar-collapsed);
+                }
+
+                .main-content {
+                    margin-left: var(--sidebar-collapsed);
+                }
+
+                .main-footer {
+                    margin-left: var(--sidebar-collapsed);
+                }
+            }
+
+            @media (max-width: 992px) {
+                .sidebar {
+                    transform: translateX(-100%);
+                    width: var(--sidebar-width);
+                    box-shadow: 10px 0 40px rgba(15, 26, 47, 0.1);
+                    transition: transform 0.3s;
+                    z-index: 1100;
+                    background: var(--white-off);
+                    border-right: 1px solid var(--border-light);
+                }
+
+                .sidebar.mobile-open {
+                    transform: translateX(0);
+                }
+
+                .sidebar.mobile-open .nav-text,
+                .sidebar.mobile-open .nav-section,
+                .sidebar.mobile-open .shift-badge {
+                    display: block !important;
+                    opacity: 1 !important;
+                    width: auto !important;
+                }
+
+                .sidebar-overlay {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background: rgba(15, 26, 47, 0.5);
+                    z-index: 1099;
+                    display: none;
+                    opacity: 0;
+                    transition: opacity 0.3s;
+                }
+
+                .sidebar-overlay.active {
+                    display: block;
+                    opacity: 1;
+                }
+
+                .topbar {
+                    left: 0;
+                    z-index: 1098;
+                }
+
+                .main-content {
+                    margin-left: 0;
+                }
+
+                .main-footer {
+                    margin-left: 0;
+                }
+
+                .topbar-content {
+                    padding: 0 15px;
+                }
+
+                .content-wrapper {
+                    padding: 20px;
+                }
+
+                .shift-duration-display,
+                .shift-status-indicator,
+                .user-name-small {
+                    display: none !important;
+                }
+
+                .footer-content {
+                    flex-direction: column;
+                    gap: 12px;
+                    text-align: center;
+                }
+
+                .footer-right {
+                    justify-content: center;
+                }
+            }
+
+            @media (max-width: 768px) {
+                .page-title {
+                    font-size: 1.2rem;
+                }
+                
+                .page-subtitle {
+                    font-size: 0.75rem;
+                }
+                
+                .quick-actions-bar {
+                    padding: 10px 15px;
+                }
+                
+                .quick-action-btn span {
+                    display: none;
+                }
+                
+                .unified-toggle {
+                    width: 36px;
+                    height: 36px;
+                    font-size: 1.1rem;
+                }
+            }
+
+            @media (max-width: 576px) {
+                .content-wrapper {
+                    padding: 15px;
+                }
+
+                .flash-container {
+                    padding: 15px 15px 0;
+                }
+
+                .topbar-content {
+                    padding: 0 10px;
+                }
+
+                .page-title {
+                    font-size: 1.1rem;
+                }
+
+                .page-subtitle {
+                    font-size: 0.7rem;
+                }
+
+                .footer-content {
+                    text-align: left;
+                }
+
+                .footer-right {
+                    flex-wrap: wrap;
+                    justify-content: flex-start;
+                }
+            }
+
+            /* Dropdown styles */
+            .dropdown-menu {
+                border: none;
+                box-shadow: var(--shadow-medium);
+                border-radius: 12px;
+                padding: 8px 0;
+                border: 1px solid var(--border-light);
+                background: var(--white-pure);
+            }
+
+            .dropdown-item {
+                padding: 10px 16px;
+                color: var(--dark-text);
+                font-family: 'Inter', sans-serif;
+                font-weight: 500;
+                transition: var(--transition);
+            }
+
+            .dropdown-item:hover {
+                background: var(--white-off);
+                color: var(--royal-blue);
+            }
+
+            .dropdown-item.active {
+                background: var(--royal-blue);
+                color: white;
+            }
+
+            /* Print styles */
+            @media print {
+                .no-print {
+                    display: none !important;
+                }
+                
+                .print-only {
+                    display: block !important;
+                }
+                
+                .main-content {
+                    margin-left: 0 !important;
+                    padding-top: 0 !important;
+                }
+            }
+        </style>
+        
+        {% block styles %}{% endblock %}
+    </head>
+    <body>
+        <!-- Sidebar Overlay (untuk mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="{{ url_for('cashier_dashboard') }}" class="logo">
+                    {% if config.get('LOGO_URL') %}
+                        <img src="{{ config.LOGO_URL }}" alt="Dili Society Logo" class="logo-image">
+                    {% else %}
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" 
+                            alt="Dili Society Logo"
+                            class="logo-image"
+                            onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMTAgMTBIMzBWMzBIMTBWMTBaIiBmaWxsPSIjMkQ0OUM4Ii8+PHBhdGggZD0iTTE1IDE1SDI1VjI1SDE1VjE1WiIgZmlsbD0id2hpdGUiLz48L3N2Zz4='">
+                    {% endif %}
+                </a>
+            </div>
+
+            <nav class="nav-menu">
+                {% if current_user.is_authenticated %}
+                    <!-- Main Navigation -->
+                    <div class="nav-section">Main Navigation</div>
+                    
+                    <div class="nav-item">
+                        <a href="{{ url_for('cashier_dashboard') }}" 
+                        class="nav-link {% if request.endpoint == 'cashier_dashboard' %}active{% endif %}">
+                            <i class="bi bi-speedometer2"></i>
+                            <span class="nav-text">Dashboard</span>
+                        </a>
+                    </div>
+
+                    <div class="nav-item">
+                        <a href="{{ url_for('cashier_pos') }}" 
+                        class="nav-link {% if request.endpoint == 'cashier_pos' or request.endpoint == 'pos' %}active{% endif %}">
+                            <i class="bi bi-cash-stack"></i>
+                            <span class="nav-text">Point of Sale</span>
+                            <span id="pos-notification" class="shift-badge d-none">
+                                <i class="fas fa-bell"></i>
+                                <span id="notification-count">0</span>
+                            </span>
+                        </a>
+                    </div>
+
+                    <div class="nav-item">
+                        <a href="{{ url_for('cashier_activity') }}" 
+                        class="nav-link {% if request.endpoint == 'cashier_activity' or request.endpoint == 'activity' %}active{% endif %}">
+                            <i class="bi bi-clock-history"></i>
+                            <span class="nav-text">Aktivitas</span>
+                        </a>
+                    </div>
+
+                    <!-- Management Section -->
+                    <div class="nav-section">Management</div>
+
+                    <div class="nav-item">
+                        <a href="{{ url_for('cashier_inventory') }}" 
+                        class="nav-link {% if request.endpoint == 'cashier_inventory' or request.endpoint == 'inventory' %}active{% endif %}">
+                            <i class="bi bi-boxes"></i>
+                            <span class="nav-text">Inventori</span>
+                        </a>
+                    </div>
+
+                    <!-- System Section -->
+                    <div class="nav-section">System</div>
+
+                    <div class="nav-item mt-4">
+                        <a href="{{ url_for('logout') }}" class="nav-link text-danger">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span class="nav-text">Logout</span>
+                        </a>
+                    </div>
+
+                {% else %}
+                    <div class="nav-section">Authentication</div>
+                    <div class="nav-item">
+                        <a href="{{ url_for('login') }}" class="nav-link">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span class="nav-text">Login</span>
+                        </a>
+                    </div>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Topbar -->
+            <header class="topbar no-print">
+                <div class="topbar-content">
+                    <div class="page-header">
+                        <button class="unified-toggle" id="unifiedToggle">
+                            <i class="bi bi-list"></i>
+                        </button>
+                        <div class="title-section">
+                            <h1 class="page-title">{% block page_title %}Kasir Dashboard{% endblock %}</h1>
+                            <p class="page-subtitle">Dili Society POS System</p>
+                        </div>
+                    </div>
+
+                    <div class="topbar-actions">
+                        <!-- Shift Duration -->
+                        <div id="shift-duration-display" class="shift-duration-display inactive">
+                            <i class="bi bi-clock"></i>
+                            <span id="duration-text">-</span>
+                        </div>
+
+                        <!-- Shift Status -->
+                        <div class="shift-status-indicator">
+                            <div id="topbar-shift-indicator" class="shift-indicator-dot"></div>
+                            <span>Shift:</span>
+                            <span id="topbar-shift-number" class="fw-semibold">-</span>
+                            <span id="topbar-shift-status" class="fw-semibold">Tidak Aktif</span>
+                        </div>
+
+                        <!-- User Dropdown -->
+                        <div class="dropdown user-dropdown">
+                            <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <div class="user-avatar-small">
+                                    {{ (user.username|default('K'))[0].upper() }}
+                                </div>
+                                <span class="user-name-small">
+                                    {{ user.username|default('Kasir') }}
+                                </span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <div class="px-4 py-3 border-bottom">
+                                    <p class="fw-semibold mb-0">{{ user.username|default('Kasir') }}</p>
+                                    <small class="text-muted" id="user-email">{{ user.email|default('kasir@dilisociety.com') }}</small>
+                                </div>
+                                <li>
+                                    <button class="dropdown-item" id="refresh-shift-data">
+                                        <i class="bi bi-arrow-clockwise me-2"></i>
+                                        Refresh Shift Data
+                                    </button>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+                                        <i class="bi bi-box-arrow-right me-2"></i>
+                                        Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions Bar -->
+                <div class="quick-actions-bar">
+                    <div class="quick-actions-left">
+                        <button id="refresh-shift-btn" class="quick-action-btn">
+                            <i class="bi bi-arrow-clockwise"></i>
+                            <span>Refresh</span>
+                        </button>
+                        <button id="shortcuts-btn" class="quick-action-btn d-none d-md-flex">
+                            <i class="bi bi-keyboard"></i>
+                            <span>Shortcuts</span>
+                        </button>
+                    </div>
+                    <div class="quick-actions-right">
+                        <div class="text-muted small">
+                            <i class="bi bi-calendar-week me-1"></i>
+                            <span id="current-date-time">Loading...</span>
+                            | Shift #<span id="quick-shift-number">-</span>
+                            | Status: <span id="quick-shift-status" class="fw-semibold">Tidak Aktif</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Flash Messages -->
+            <div class="flash-container no-print">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+                                <i class="bi bi-{{ 'exclamation-triangle-fill' if category == 'danger' else 
+                                                'check-circle-fill' if category == 'success' else 
+                                                'info-circle-fill' if category == 'info' else 
+                                                'exclamation-circle-fill' if category == 'warning' else 'info-circle-fill' }}"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Main Content Area -->
+            <main class="content-wrapper">
+                {% block content %}
+                <!-- Content will be injected here -->
+                {% endblock %}
+            </main>
+        </div>
+
+        <!-- Footer -->
+        <footer class="main-footer no-print">
+            <div class="footer-content">
+                <div class="footer-left">
+                    <p>&copy; {{ current_year|default(2024) }} Dili Society • Professional Clothing Store Management</p>
+                    <p class="text-muted mb-0">
+                        <small>
+                            <i class="bi bi-tag"></i> Version 3.1.0 • 
+                            <i class="bi bi-shield-check"></i> Secure Transaction • 
+                            Server: <span id="server-status" class="text-success fw-semibold">Online</span> • 
+                            Last Sync: <span id="last-sync">Just now</span> • 
+                            Shift: <span id="footer-shift-status">Tidak Aktif</span>
+                        </small>
+                    </p>
+                </div>
+                <div class="footer-right">
+                    <button id="fullscreen-btn" class="footer-action">
+                        <i class="bi bi-fullscreen"></i>
+                        <span>Fullscreen</span>
+                    </button>
+                    <div class="d-flex align-items-center">
+                        <div id="system-status-indicator" class="shift-indicator-dot active me-2"></div>
+                        <small id="system-status-text">System: Normal</small>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Bootstrap JS Bundle with Popper -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+
+        <!-- Custom JavaScript -->
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const sidebar = document.getElementById('sidebar');
+                const unifiedToggle = document.getElementById('unifiedToggle');
+                const sidebarOverlay = document.getElementById('sidebarOverlay');
+                
+                // Satu toggle untuk semua fungsi
+                if (unifiedToggle) {
+                    unifiedToggle.addEventListener('click', function() {
+                        if (window.innerWidth < 992) {
+                            // Mode mobile: toggle sidebar overlay
+                            sidebar.classList.toggle('mobile-open');
+                            sidebarOverlay.classList.toggle('active');
+                            document.body.style.overflow = sidebar.classList.contains('mobile-open') ? 'hidden' : '';
+                        } else {
+                            // Mode desktop: toggle sidebar collapse
+                            sidebar.classList.toggle('collapsed');
+                            updateToggleIcon();
+                        }
+                    });
+                }
+                
+                // Close mobile sidebar dengan overlay
+                if (sidebarOverlay) {
+                    sidebarOverlay.addEventListener('click', function() {
+                        sidebar.classList.remove('mobile-open');
+                        sidebarOverlay.classList.remove('active');
+                        document.body.style.overflow = '';
+                    });
+                }
+                
+                // Close sidebar on escape key
+                document.addEventListener('keydown', function(event) {
+                    if (event.key === 'Escape' && sidebar.classList.contains('mobile-open')) {
+                        sidebar.classList.remove('mobile-open');
+                        sidebarOverlay.classList.remove('active');
+                        document.body.style.overflow = '';
+                    }
+                });
+                
+                function updateToggleIcon() {
+                    const icon = unifiedToggle.querySelector('i');
+                    if (sidebar.classList.contains('collapsed')) {
+                        icon.className = 'bi bi-chevron-right';
+                    } else {
+                        icon.className = 'bi bi-list';
+                    }
+                }
+                
+                // Responsive behavior
+                function handleResponsive() {
+                    if (window.innerWidth < 992) {
+                        // Mode mobile: hapus collapsed, show overlay toggle
+                        sidebar.classList.remove('collapsed');
+                        sidebar.classList.remove('mobile-open');
+                        sidebarOverlay.classList.remove('active');
+                        document.body.style.overflow = '';
+                        
+                        // Update icon untuk mobile
+                        if (unifiedToggle) {
+                            unifiedToggle.querySelector('i').className = 'bi bi-list';
+                        }
+                    } else {
+                        // Mode desktop: hapus mobile state
+                        sidebar.classList.remove('mobile-open');
+                        sidebarOverlay.classList.remove('active');
+                        document.body.style.overflow = '';
+                        
+                        // Auto collapse pada medium screens
+                        if (window.innerWidth < 1200) {
+                            sidebar.classList.add('collapsed');
+                        } else {
+                            sidebar.classList.remove('collapsed');
+                        }
+                        updateToggleIcon();
+                    }
+                }
+                
+                // Initial check
+                handleResponsive();
+                window.addEventListener('resize', handleResponsive);
+                
+                // Date & Time updater
+                function updateDateTime() {
+                    const now = new Date();
+                    
+                    // Konversi ke Timor Leste Time (UTC+9)
+                    const timorLesteTime = new Date(now.getTime() + (9 * 60 * 60 * 1000));
+                    
+                    // Format tanggal untuk Timor Leste
+                    const dateStr = timorLesteTime.toLocaleDateString('id-ID', { 
+                        weekday: 'long', 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    });
+                    
+                    // Format waktu untuk Timor Leste
+                    const timeStr = timorLesteTime.toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false
+                    });
+                    
+                    // Tampilkan di topbar
+                    const datetimeElement = document.getElementById('current-date-time');
+                    if (datetimeElement) {
+                        datetimeElement.textContent = `${dateStr} • ${timeStr} WTL`;
+                    }
+                }
+                
+                // Update waktu setiap detik
+                updateDateTime();
+                setInterval(updateDateTime, 1000);
+                
+                // Auto-dismiss alerts
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    setTimeout(() => {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    }, 5000);
+                });
+                
+                // ============ TOPBAR MANAGER ============
+                class TopbarManager {
+                    constructor() {
+                        this.shiftData = null;
+                        this.shiftInterval = null;
+                        this.durationInterval = null;
+                    }
+                    
+                    async init() {
+                        console.log('🚀 Topbar Manager Initializing...');
+                        
+                        // Load initial shift data
+                        await this.loadShiftData();
+                        
+                        // Setup real-time updates
+                        this.startRealTimeUpdates();
+                        
+                        console.log('✅ Topbar Manager initialized');
+                    }
+                    
+                    async loadShiftData() {
+                        try {
+                            const response = await fetch('/api/cashier/cash-drawer/status');
+                            
+                            if (response.ok) {
+                                const data = await response.json();
+                                
+                                if (data.success) {
+                                    this.shiftData = {
+                                        isActive: data.status === 'open',
+                                        number: data.drawer?.drawer_number || 1,
+                                        openedAt: data.drawer?.opened_at ? new Date(data.drawer.opened_at) : null,
+                                        cashIn: data.drawer?.cash_in || 0,
+                                        initialCash: data.drawer?.opening_balance || 0
+                                    };
+                                    
+                                    this.updateUI();
+                                    return true;
+                                }
+                            }
+                            
+                            // Jika gagal, set shift tidak aktif
+                            this.shiftData = { isActive: false };
+                            this.updateUI();
+                            return false;
+                            
+                        } catch (error) {
+                            console.error('Error loading shift data:', error);
+                            this.shiftData = { isActive: false };
+                            this.updateUI();
+                            return false;
+                        }
+                    }
+                    
+                    updateUI() {
+                        const shiftActive = this.shiftData?.isActive || false;
+                        const shiftNumber = this.shiftData?.number || '1';
+                        const statusText = shiftActive ? 'Aktif' : 'Tidak Aktif';
+                        const statusColor = shiftActive ? 'text-success' : 'text-danger';
+                        
+                        // Update shift indicator dot
+                        const shiftIndicator = document.getElementById('topbar-shift-indicator');
+                        if (shiftIndicator) {
+                            shiftIndicator.className = shiftActive 
+                                ? 'shift-indicator-dot active' 
+                                : 'shift-indicator-dot';
+                        }
+                        
+                        // Update sidebar shift badge
+                        const sidebarBadge = document.getElementById('sidebar-shift-badge');
+                        if (sidebarBadge) {
+                            sidebarBadge.className = shiftActive 
+                                ? 'shift-badge' 
+                                : 'shift-badge inactive';
+                            sidebarBadge.innerHTML = shiftActive 
+                                ? `<i class="fas fa-circle"></i><span>ON</span>` 
+                                : `<i class="fas fa-circle"></i><span>OFF</span>`;
+                        }
+                        
+                        // Update shift numbers
+                        ['topbar-shift-number', 'quick-shift-number'].forEach(id => {
+                            const element = document.getElementById(id);
+                            if (element) element.textContent = shiftNumber;
+                        });
+                        
+                        // Update shift status texts
+                        const statusElements = {
+                            'topbar-shift-status': statusText,
+                            'quick-shift-status': statusText,
+                            'footer-shift-status': shiftActive ? `#${shiftNumber} (Aktif)` : 'Tidak Aktif'
+                        };
+                        
+                        Object.entries(statusElements).forEach(([id, text]) => {
+                            const element = document.getElementById(id);
+                            if (element) {
+                                element.textContent = text;
+                                element.className = shiftActive ? 'fw-semibold text-success' : 'fw-semibold text-danger';
+                            }
+                        });
+                        
+                        // Update shift duration display
+                        const durationDisplay = document.getElementById('shift-duration-display');
+                        const durationText = document.getElementById('duration-text');
+                        
+                        if (durationDisplay && durationText) {
+                            if (shiftActive && this.shiftData?.openedAt) {
+                                durationDisplay.className = 'shift-duration-display active';
+                                this.startDurationUpdates(this.shiftData.openedAt);
+                            } else {
+                                durationDisplay.className = 'shift-duration-display inactive';
+                                durationText.textContent = '-';
+                                this.stopDurationUpdates();
+                            }
+                        }
+                    }
+                    
+                    startDurationUpdates(openedAt) {
+                        this.stopDurationUpdates();
+                        
+                        this.durationInterval = setInterval(() => {
+                            this.updateDurationTL(openedAt);
+                        }, 1000);
+                        
+                        this.updateDurationTL(openedAt);
+                    }
+                    
+                    updateDurationTL(openedAt) {
+                        const durationText = document.getElementById('duration-text');
+                        if (!durationText) return;
+                        
+                        try {
+                            const startTime = new Date(openedAt);
+                            const now = new Date();
+                            
+                            if (isNaN(startTime.getTime())) {
+                                durationText.textContent = 'Invalid';
+                                return;
+                            }
+                            
+                            const diffMs = now - startTime;
+                            
+                            if (diffMs < 0) {
+                                durationText.textContent = '00:00';
+                                return;
+                            }
+                            
+                            const totalSeconds = Math.floor(diffMs / 1000);
+                            const hours = Math.floor(totalSeconds / 3600);
+                            const minutes = Math.floor((totalSeconds % 3600) / 60);
+                            const seconds = totalSeconds % 60;
+                            
+                            let displayText = '';
+                            if (hours === 0 && minutes === 0 && seconds < 60) {
+                                displayText = '< 1m';
+                            } else if (hours === 0) {
+                                displayText = `${minutes}m`;
+                            } else {
+                                const formattedHours = hours.toString().padStart(2, '0');
+                                const formattedMinutes = minutes.toString().padStart(2, '0');
+                                displayText = `${formattedHours}:${formattedMinutes}`;
+                            }
+                            
+                            durationText.textContent = displayText;
+                            
+                            // Update color based on duration
+                            let textColor = 'text-purple-600';
+                            const totalMinutes = hours * 60 + minutes;
+                            
+                            if (totalMinutes >= 480) {
+                                textColor = 'text-danger';
+                                durationText.classList.add('fw-bold');
+                            } else if (totalMinutes >= 360) {
+                                textColor = 'text-warning';
+                                durationText.classList.remove('fw-bold');
+                            } else if (totalMinutes >= 240) {
+                                textColor = 'text-warning';
+                                durationText.classList.remove('fw-bold');
+                            } else if (totalMinutes >= 120) {
+                                textColor = 'text-success';
+                                durationText.classList.remove('fw-bold');
+                            } else if (totalMinutes >= 30) {
+                                textColor = 'text-primary';
+                                durationText.classList.remove('fw-bold');
+                            } else {
+                                textColor = 'text-purple-400';
+                                durationText.classList.remove('fw-bold');
+                            }
+                            
+                            durationText.className = textColor;
+                            
+                        } catch (error) {
+                            console.error('Error calculating duration:', error);
+                            durationText.textContent = '-';
+                        }
+                    }
+                    
+                    stopDurationUpdates() {
+                        if (this.durationInterval) {
+                            clearInterval(this.durationInterval);
+                            this.durationInterval = null;
+                        }
+                    }
+                    
+                    startRealTimeUpdates() {
+                        if (this.shiftInterval) {
+                            clearInterval(this.shiftInterval);
+                        }
+                        
+                        this.shiftInterval = setInterval(async () => {
+                            await this.loadShiftData();
+                        }, 10000);
+                    }
+                    
+                    stopAllUpdates() {
+                        if (this.shiftInterval) {
+                            clearInterval(this.shiftInterval);
+                            this.shiftInterval = null;
+                        }
+                        this.stopDurationUpdates();
+                    }
+                    
+                    async refreshShiftData() {
+                        console.log('🔄 Refreshing shift data...');
+                        
+                        try {
+                            const success = await this.loadShiftData();
+                            
+                            if (success) {
+                                this.showToast('Data shift diperbarui', 'success');
+                            } else {
+                                this.showToast('Gagal memperbarui data shift', 'error');
+                            }
+                        } catch (error) {
+                            console.error('Error refreshing shift data:', error);
+                            this.showToast('Error memperbarui data shift', 'error');
+                        }
+                    }
+                    
+                    showToast(message, type = 'info') {
+                        const toast = document.createElement('div');
+                        toast.className = `fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg ${
+                            type === 'success' ? 'alert-success' :
+                            type === 'error' ? 'alert-danger' :
+                            type === 'warning' ? 'alert-warning' :
+                            'alert-info'
+                        }`;
+                        
+                        const icon = type === 'success' ? 'bi-check-circle-fill' :
+                                type === 'error' ? 'bi-exclamation-triangle-fill' :
+                                type === 'warning' ? 'bi-exclamation-circle-fill' :
+                                'bi-info-circle-fill';
+                        
+                        toast.innerHTML = `
+                            <div class="d-flex align-items-center">
+                                <i class="bi ${icon} me-3"></i>
+                                <span>${message}</span>
+                                <button class="btn-close btn-close-white ms-3" onclick="this.parentElement.parentElement.remove()"></button>
+                            </div>
+                        `;
+                        
+                        document.body.appendChild(toast);
+                        
+                        setTimeout(() => {
+                            if (toast.parentNode) {
+                                document.body.removeChild(toast);
+                            }
+                        }, 3000);
+                    }
+                }
+                
+                // Initialize Topbar Manager
+                const topbarManager = new TopbarManager();
+                topbarManager.init();
+                
+                // Make manager globally available
+                window.topbarManager = topbarManager;
+                
+                // ============ EVENT LISTENERS ============
+                
+                // Refresh shift button
+                const refreshShiftBtn = document.getElementById('refresh-shift-btn');
+                if (refreshShiftBtn) {
+                    refreshShiftBtn.addEventListener('click', async () => {
+                        refreshShiftBtn.querySelector('i').classList.add('fa-spin');
+                        await topbarManager.refreshShiftData();
+                        setTimeout(() => {
+                            refreshShiftBtn.querySelector('i').classList.remove('fa-spin');
+                        }, 1000);
+                    });
+                }
+                
+                // Refresh shift data from dropdown
+                const refreshShiftDataBtn = document.getElementById('refresh-shift-data');
+                if (refreshShiftDataBtn) {
+                    refreshShiftDataBtn.addEventListener('click', async () => {
+                        refreshShiftDataBtn.querySelector('i').classList.add('fa-spin');
+                        await topbarManager.refreshShiftData();
+                        setTimeout(() => {
+                            refreshShiftDataBtn.querySelector('i').classList.remove('fa-spin');
+                        }, 1000);
+                    });
+                }
+                
+                // Fullscreen button
+                const fullscreenBtn = document.getElementById('fullscreen-btn');
+                if (fullscreenBtn) {
+                    fullscreenBtn.addEventListener('click', toggleFullscreen);
+                }
+                
+                // Help button
+                const helpBtn = document.getElementById('help-btn');
+                if (helpBtn) {
+                    helpBtn.addEventListener('click', () => {
+                        topbarManager.showToast('Bantuan akan segera tersedia', 'info');
+                    });
+                }
+                
+                // Shortcuts button
+                const shortcutsBtn = document.getElementById('shortcuts-btn');
+                if (shortcutsBtn) {
+                    shortcutsBtn.addEventListener('click', () => {
+                        const shortcuts = `
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Keyboard Shortcuts</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><kbd>F5</kbd> - Refresh</p>
+                                        <p><kbd>F11</kbd> - Fullscreen</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><kbd>Ctrl + S</kbd> - Simpan</p>
+                                        <p><kbd>Ctrl + P</kbd> - Print</p>
+                                        <p><kbd>Esc</kbd> - Cancel</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                        
+                        // Create modal
+                        const modal = document.createElement('div');
+                        modal.className = 'modal fade show d-block';
+                        modal.style.backgroundColor = 'rgba(0,0,0,0.5)';
+                        modal.innerHTML = `
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Keyboard Shortcuts</h5>
+                                        <button type="button" class="btn-close" onclick="this.closest('.modal').remove()"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        ${shortcuts}
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-primary" onclick="this.closest('.modal').remove()">Tutup</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        document.body.appendChild(modal);
+                    });
+                }
+                
+                // Online/offline detection
+                window.addEventListener('online', async () => {
+                    console.log('🌐 Connection restored');
+                    await topbarManager.loadShiftData();
+                    topbarManager.showToast('Koneksi pulih, sinkronisasi data...', 'success');
+                });
+                
+                window.addEventListener('offline', () => {
+                    console.log('🌐 Connection lost');
+                    topbarManager.showToast('Koneksi terputus, mode offline', 'warning');
+                });
+            });
+            
+            // Fullscreen function
+            function toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(err => {
+                        console.error('Error entering fullscreen:', err);
+                    });
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    }
+                }
+            }
+            
+            // Global utility functions
+            window.formatCurrency = function(amount) {
+                return new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    minimumFractionDigits: 0
+                }).format(amount);
+            };
+            
+            window.formatDate = function(dateString) {
+                const date = new Date(dateString);
+                const timorLesteDate = new Date(date.getTime() + (9 * 60 * 60 * 1000));
+                return timorLesteDate.toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }) + ' WTL';
+            };
+        </script>
+
+        {% block scripts %}{% endblock %}
+    </body>
+    </html>

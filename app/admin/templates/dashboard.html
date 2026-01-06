@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - BONUS CLOTHING</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">BONUS CLOTHING - Admin Dashboard</a>
+            <span class="navbar-text text-white">
+                Selamat datang, {{ user.username }}
+                <a href="/logout" class="btn btn-sm btn-danger ms-3">Logout</a>
+            </span>
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-12">
+                <h2>Dashboard Administrator</h2>
+                
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <div class="row mt-4">
+                    <div class="col-md-4">
+                        <div class="card text-white bg-primary mb-3">
+                            <div class="card-header">Total Pengguna</div>
+                            <div class="card-body">
+                                <h1 class="card-title">{{ total_users }}</h1>
+                                <p class="card-text">Jumlah user terdaftar</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card text-white bg-success mb-3">
+                            <div class="card-header">Total Produk</div>
+                            <div class="card-body">
+                                <h1 class="card-title">{{ total_products }}</h1>
+                                <p class="card-text">Jenis produk tersedia</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card text-white bg-warning mb-3">
+                            <div class="card-header">Total Stok</div>
+                            <div class="card-body">
+                                <h1 class="card-title">{{ total_stock }}</h1>
+                                <p class="card-text">Unit barang tersedia</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>Pengguna Terbaru</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if recent_users %}
+                                    <ul class="list-group">
+                                        {% for user in recent_users %}
+                                        <li class="list-group-item">
+                                            {{ user.username }} ({{ user.role }}) - {{ user.created_at.strftime('%d/%m/%Y') }}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p>Tidak ada data pengguna</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>Produk Terbaru</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if recent_products %}
+                                    <ul class="list-group">
+                                        {% for product in recent_products %}
+                                        <li class="list-group-item">
+                                            {{ product.name }} - Rp{{ product.price }} (Stok: {{ product.stock }})
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p>Tidak ada data produk</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <a href="#" class="btn btn-primary">Kelola Produk</a>
+                    <a href="#" class="btn btn-success">Kelola Pengguna</a>
+                    <a href="/cashier/dashboard" class="btn btn-info">Mode Kasir</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

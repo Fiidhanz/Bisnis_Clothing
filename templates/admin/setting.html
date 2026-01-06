@@ -1,0 +1,1127 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}System Settings - Admin{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+
+{% block styles %}
+<style>
+    .settings-section {
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .settings-section:last-child {
+        border-bottom: none;
+    }
+    
+    .settings-card {
+        transition: transform 0.3s;
+    }
+    
+    .settings-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+    }
+    
+    .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    
+    .toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    
+    .toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 26px;
+        width: 26px;
+        left: 4px;
+        bottom: 4px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    
+    input:checked + .toggle-slider {
+        background-color: #28a745;
+    }
+    
+    input:checked + .toggle-slider:before {
+        transform: translateX(26px);
+    }
+    
+    .color-picker {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid #dee2e6;
+        cursor: pointer;
+        display: inline-block;
+        margin-right: 10px;
+    }
+    
+    .color-picker.active {
+        border-color: #007bff;
+        transform: scale(1.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card settings-card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="bi bi-menu-button"></i> Settings Navigation</h6>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="#general" class="list-group-item list-group-item-action active" data-bs-toggle="list">
+                    <i class="bi bi-gear"></i> General Settings
+                </a>
+                <a href="#store" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-shop"></i> Store Settings
+                </a>
+                <a href="#receipt" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-printer"></i> Receipt Settings
+                </a>
+                <a href="#tax" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-percent"></i> Tax & Discount
+                </a>
+                <a href="#security" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-shield-lock"></i> Security
+                </a>
+                <a href="#backup" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-database"></i> Backup & Restore
+                </a>
+                <a href="#integrations" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-plug"></i> Integrations
+                </a>
+                <a href="#advanced" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="bi bi-tools"></i> Advanced
+                </a>
+            </div>
+        </div>
+        
+        <div class="card settings-card">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0"><i class="bi bi-lightning-charge"></i> Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" id="testPrinterBtn">
+                        <i class="bi bi-printer"></i> Test Printer
+                    </button>
+                    <button class="btn btn-outline-success" id="clearCacheBtn">
+                        <i class="bi bi-trash"></i> Clear Cache
+                    </button>
+                    <button class="btn btn-outline-info" id="checkUpdatesBtn">
+                        <i class="bi bi-cloud-arrow-down"></i> Check Updates
+                    </button>
+                    <button class="btn btn-outline-warning" id="systemLogsBtn">
+                        <i class="bi bi-journal-text"></i> System Logs
+                    </button>
+                    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#resetModal">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-9">
+        <div class="tab-content">
+            <!-- General Settings -->
+            <div class="tab-pane fade show active" id="general">
+                <div class="card settings-card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-gear"></i> General Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="generalSettingsForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Application Name</label>
+                                    <input type="text" class="form-control" value="Bisnis Clothing POS" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Version</label>
+                                    <input type="text" class="form-control" value="2.1.0" readonly>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Default Language</label>
+                                    <select class="form-select">
+                                        <option value="id" selected>Indonesian</option>
+                                        <option value="en">English</option>
+                                        <option value="ja">Japanese</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Default Currency</label>
+                                    <select class="form-select">
+                                        <option value="IDR" selected>IDR (Rp)</option>
+                                        <option value="USD">USD ($)</option>
+                                        <option value="EUR">EUR (€)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Date Format</label>
+                                    <select class="form-select">
+                                        <option value="DD-MM-YYYY" selected>DD-MM-YYYY</option>
+                                        <option value="MM-DD-YYYY">MM-DD-YYYY</option>
+                                        <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Time Format</label>
+                                    <select class="form-select">
+                                        <option value="24" selected>24-hour (14:30)</option>
+                                        <option value="12">12-hour (2:30 PM)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Decimal Places</label>
+                                    <select class="form-select">
+                                        <option value="0" selected>0 (Rp 1,000)</option>
+                                        <option value="2">2 (Rp 1,000.00)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Theme Color</label>
+                                    <div>
+                                        <div class="color-picker bg-primary active" data-color="#007bff"></div>
+                                        <div class="color-picker bg-success" data-color="#28a745"></div>
+                                        <div class="color-picker bg-danger" data-color="#dc3545"></div>
+                                        <div class="color-picker bg-warning" data-color="#ffc107"></div>
+                                        <div class="color-picker bg-info" data-color="#17a2b8"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">System Timezone</label>
+                                <select class="form-select">
+                                    <option value="Asia/Jakarta" selected>Asia/Jakarta (WIB)</option>
+                                    <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+                                    <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+                                    <option value="UTC">UTC</option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Save General Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Store Settings -->
+            <div class="tab-pane fade" id="store">
+                <div class="card settings-card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-shop"></i> Store Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="storeSettingsForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Store Name</label>
+                                    <input type="text" class="form-control" value="Bisnis Clothing Store" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Store Code</label>
+                                    <input type="text" class="form-control" value="BC001" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Store Address</label>
+                                <textarea class="form-control" rows="3">Jl. Contoh No. 123, Jakarta Pusat, DKI Jakarta 10110</textarea>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Store Phone</label>
+                                    <input type="tel" class="form-control" value="021-1234567">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Store Email</label>
+                                    <input type="email" class="form-control" value="store@bisnisclothing.com">
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Opening Time</label>
+                                    <input type="time" class="form-control" value="09:00">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Closing Time</label>
+                                    <input type="time" class="form-control" value="21:00">
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Store Logo</label>
+                                <div class="input-group">
+                                    <input type="file" class="form-control" accept="image/*">
+                                    <button class="btn btn-outline-secondary" type="button">
+                                        <i class="bi bi-upload"></i> Upload
+                                    </button>
+                                </div>
+                                <small class="text-muted">Recommended: 300x300 pixels, PNG format</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Store Description</label>
+                                <textarea class="form-control" rows="2">Toko fashion terbaik dengan kualitas premium dan harga terjangkau.</textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-save"></i> Save Store Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Receipt Settings -->
+            <div class="tab-pane fade" id="receipt">
+                <div class="card settings-card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-printer"></i> Receipt Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="receiptSettingsForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Printer Type</label>
+                                    <select class="form-select">
+                                        <option value="thermal" selected>Thermal Printer</option>
+                                        <option value="laser">Laser Printer</option>
+                                        <option value="pdf">PDF/No Printer</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Paper Width (mm)</label>
+                                    <select class="form-select">
+                                        <option value="58">58mm</option>
+                                        <option value="80" selected>80mm</option>
+                                        <option value="112">112mm</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="printLogo" checked>
+                                    <label class="form-check-label" for="printLogo">
+                                        Print Store Logo on Receipt
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="printFooter" checked>
+                                    <label class="form-check-label" for="printFooter">
+                                        Print Thank You Message
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="printBarcode">
+                                    <label class="form-check-label" for="printBarcode">
+                                        Print Barcode on Receipt
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="autoPrint" checked>
+                                    <label class="form-check-label" for="autoPrint">
+                                        Auto Print After Sale
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="printDuplicate">
+                                    <label class="form-check-label" for="printDuplicate">
+                                        Print Duplicate Receipt for Customer
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Receipt Header Text</label>
+                                <textarea class="form-control" rows="2">BISNIS CLOTHING STORE\nJl. Contoh No. 123, Jakarta\nTel: 021-1234567</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Receipt Footer Text</label>
+                                <textarea class="form-control" rows="2">Terima kasih telah berbelanja di toko kami!\nBarang yang sudah dibeli tidak dapat ditukar/dikembalikan.</textarea>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Receipt Copies</label>
+                                    <select class="form-select">
+                                        <option value="1">1 Copy</option>
+                                        <option value="2" selected>2 Copies</option>
+                                        <option value="3">3 Copies</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Font Size</label>
+                                    <select class="form-select">
+                                        <option value="small">Small</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="large">Large</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-info">
+                                <i class="bi bi-save"></i> Save Receipt Settings
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary ms-2" id="previewReceiptBtn">
+                                <i class="bi bi-eye"></i> Preview Receipt
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tax & Discount Settings -->
+            <div class="tab-pane fade" id="tax">
+                <div class="card settings-card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-percent"></i> Tax & Discount Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="taxSettingsForm">
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Tax Settings</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Enable Tax</label>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="enableTax" checked>
+                                                    <label class="form-check-label" for="enableTax">
+                                                        Apply tax to all sales
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Default Tax Rate (%)</label>
+                                                <input type="number" class="form-control" value="10" min="0" max="100" step="0.1">
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Tax Name</label>
+                                                <input type="text" class="form-control" value="PPN">
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Tax Calculation Method</label>
+                                                <select class="form-select">
+                                                    <option value="inclusive" selected>Inclusive (tax included in price)</option>
+                                                    <option value="exclusive">Exclusive (tax added to price)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Discount Settings</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Enable Discounts</label>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="enableDiscount" checked>
+                                                    <label class="form-check-label" for="enableDiscount">
+                                                        Allow discounts on sales
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Maximum Discount (%)</label>
+                                                <input type="number" class="form-control" value="50" min="0" max="100">
+                                                <small class="text-muted">Cashiers cannot apply discounts above this limit</small>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Manager Discount Limit (%)</label>
+                                                <input type="number" class="form-control" value="70" min="0" max="100">
+                                                <small class="text-muted">Managers can apply up to this discount</small>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Discount Types</label>
+                                                <div class="form-check mb-1">
+                                                    <input class="form-check-input" type="checkbox" id="discountPercentage" checked>
+                                                    <label class="form-check-label" for="discountPercentage">
+                                                        Percentage Discount
+                                                    </label>
+                                                </div>
+                                                <div class="form-check mb-1">
+                                                    <input class="form-check-input" type="checkbox" id="discountFixed" checked>
+                                                    <label class="form-check-label" for="discountFixed">
+                                                        Fixed Amount Discount
+                                                    </label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="discountBogo">
+                                                    <label class="form-check-label" for="discountBogo">
+                                                        Buy One Get One
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h6>Round-off Settings</h6>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="enableRounding">
+                                    <label class="form-check-label" for="enableRounding">
+                                        Enable rounding to nearest Rupiah
+                                    </label>
+                                </div>
+                                <small class="text-muted">Example: Rp 1,256 becomes Rp 1,260</small>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-save"></i> Save Tax & Discount Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Settings -->
+            <div class="tab-pane fade" id="security">
+                <div class="card settings-card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0"><i class="bi bi-shield-lock"></i> Security Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="securitySettingsForm">
+                            <div class="mb-3">
+                                <h6>Password Policy</h6>
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Minimum Length</label>
+                                        <input type="number" class="form-control" value="8" min="6" max="20">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Require Numbers</label>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="requireNumbers" checked>
+                                            <label class="form-check-label" for="requireNumbers">
+                                                At least one number
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Require Special Characters</label>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="requireSpecial">
+                                            <label class="form-check-label" for="requireSpecial">
+                                                At least one special character
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h6>Session Security</h6>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Session Timeout (minutes)</label>
+                                        <input type="number" class="form-control" value="30" min="5" max="480">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Max Login Attempts</label>
+                                        <input type="number" class="form-control" value="5" min="1" max="10">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h6>Access Control</h6>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="requireVoidPassword" checked>
+                                    <label class="form-check-label" for="requireVoidPassword">
+                                        Require password for voiding transactions
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="requireRefundPassword" checked>
+                                    <label class="form-check-label" for="requireRefundPassword">
+                                        Require manager approval for refunds
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="logAllActivities" checked>
+                                    <label class="form-check-label" for="logAllActivities">
+                                        Log all user activities
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="ipRestriction">
+                                    <label class="form-check-label" for="ipRestriction">
+                                        Restrict login by IP address
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h6>Two-Factor Authentication</h6>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="enable2FA">
+                                    <label class="form-check-label" for="enable2FA">
+                                        Enable 2FA for admin accounts
+                                    </label>
+                                </div>
+                                <small class="text-muted">Admins will need to enter a code from their authenticator app</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h6>API Security</h6>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="enableAPI">
+                                    <label class="form-check-label" for="enableAPI">
+                                        Enable API access
+                                    </label>
+                                </div>
+                                <div class="input-group mt-2">
+                                    <input type="text" class="form-control" value="sk_live_..." readonly>
+                                    <button class="btn btn-outline-secondary" type="button" id="generateAPIKey">
+                                        <i class="bi bi-arrow-repeat"></i> Generate New Key
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-save"></i> Save Security Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Backup & Restore -->
+            <div class="tab-pane fade" id="backup">
+                <div class="card settings-card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="bi bi-database"></i> Backup & Restore</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="card h-100">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">Manual Backup</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="text-muted">Create a complete backup of your system including:</p>
+                                        <ul>
+                                            <li>Database (transactions, products, users)</li>
+                                            <li>System settings</li>
+                                            <li>Reports and analytics</li>
+                                        </ul>
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-primary" id="createBackupBtn">
+                                                <i class="bi bi-download"></i> Create Backup Now
+                                            </button>
+                                            <button class="btn btn-outline-secondary">
+                                                <i class="bi bi-calendar"></i> Schedule Auto Backup
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card h-100">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">Restore System</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="text-muted">Restore your system from a previous backup:</p>
+                                        <div class="mb-3">
+                                            <label class="form-label">Select Backup File</label>
+                                            <input type="file" class="form-control" accept=".sql,.backup,.zip">
+                                        </div>
+                                        <div class="alert alert-warning">
+                                            <i class="bi bi-exclamation-triangle"></i>
+                                            <strong>Warning:</strong> This will overwrite all current data!
+                                        </div>
+                                        <div class="d-grid">
+                                            <button class="btn btn-warning" id="restoreBackupBtn">
+                                                <i class="bi bi-upload"></i> Restore from Backup
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Recent Backups</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Backup Date</th>
+                                                <th>File Name</th>
+                                                <th>Size</th>
+                                                <th>Type</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>2024-01-15 02:00</td>
+                                                <td>backup_20240115.sql</td>
+                                                <td>45.2 MB</td>
+                                                <td><span class="badge bg-info">Auto</span></td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary me-1">
+                                                        <i class="bi bi-download"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>2024-01-14 02:00</td>
+                                                <td>backup_20240114.sql</td>
+                                                <td>44.8 MB</td>
+                                                <td><span class="badge bg-info">Auto</span></td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary me-1">
+                                                        <i class="bi bi-download"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>2024-01-13 14:30</td>
+                                                <td>backup_manual_20240113.zip</td>
+                                                <td>46.1 MB</td>
+                                                <td><span class="badge bg-success">Manual</span></td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary me-1">
+                                                        <i class="bi bi-download"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Integrations -->
+            <div class="tab-pane fade" id="integrations">
+                <div class="card settings-card">
+                    <div class="card-header bg-purple text-white">
+                        <h5 class="mb-0"><i class="bi bi-plug"></i> Integrations</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body text-center">
+                                        <div class="mb-3">
+                                            <i class="bi bi-credit-card fs-1 text-primary"></i>
+                                        </div>
+                                        <h5>Payment Gateways</h5>
+                                        <p class="text-muted">Connect with payment processors</p>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="midtrans" checked>
+                                            <label class="form-check-label" for="midtrans">
+                                                Midtrans
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="xendit">
+                                            <label class="form-check-label" for="xendit">
+                                                Xendit
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="doku">
+                                            <label class="form-check-label" for="doku">
+                                                Doku
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body text-center">
+                                        <div class="mb-3">
+                                            <i class="bi bi-truck fs-1 text-success"></i>
+                                        </div>
+                                        <h5>Shipping</h5>
+                                        <p class="text-muted">Connect with shipping services</p>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="jne">
+                                            <label class="form-check-label" for="jne">
+                                                JNE
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="jnt">
+                                            <label class="form-check-label" for="jnt">
+                                                J&T
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="gosend">
+                                            <label class="form-check-label" for="gosend">
+                                                GoSend
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body text-center">
+                                        <div class="mb-3">
+                                            <i class="bi bi-cloud fs-1 text-info"></i>
+                                        </div>
+                                        <h5>Cloud Services</h5>
+                                        <p class="text-muted">Sync with cloud platforms</p>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="googleDrive">
+                                            <label class="form-check-label" for="googleDrive">
+                                                Google Drive
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="dropbox">
+                                            <label class="form-check-label" for="dropbox">
+                                                Dropbox
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="onedrive">
+                                            <label class="form-check-label" for="onedrive">
+                                                OneDrive
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Advanced Settings -->
+            <div class="tab-pane fade" id="advanced">
+                <div class="card settings-card">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="bi bi-tools"></i> Advanced Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Caution:</strong> These settings are for advanced users only. Incorrect configuration may cause system instability.
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>Database Settings</h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Database Host</label>
+                                    <input type="text" class="form-control" value="localhost" readonly>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Database Name</label>
+                                    <input type="text" class="form-control" value="bonus_clothing" readonly>
+                                </div>
+                            </div>
+                            <button class="btn btn-outline-secondary" id="testDBConnection">
+                                <i class="bi bi-database-check"></i> Test Database Connection
+                            </button>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>Server Configuration</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Cache Time (seconds)</label>
+                                    <input type="number" class="form-control" value="3600" min="60">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Max Upload Size (MB)</label>
+                                    <input type="number" class="form-control" value="50" min="1" max="100">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Session Storage</label>
+                                    <select class="form-select">
+                                        <option value="database" selected>Database</option>
+                                        <option value="file">File System</option>
+                                        <option value="redis">Redis</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>Debug & Logging</h6>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="debugMode">
+                                <label class="form-check-label" for="debugMode">
+                                    Enable Debug Mode
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="detailedLogging">
+                                <label class="form-check-label" for="detailedLogging">
+                                    Enable Detailed Logging
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="errorReporting">
+                                <label class="form-check-label" for="errorReporting">
+                                    Show Error Reports
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>Maintenance Mode</h6>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="maintenanceMode">
+                                <label class="form-check-label" for="maintenanceMode">
+                                    Enable Maintenance Mode
+                                </label>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Maintenance Message</label>
+                                <textarea class="form-control" rows="2">System is under maintenance. Please try again later.</textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>API Settings</h6>
+                            <div class="mb-3">
+                                <label class="form-label">API Rate Limit (requests/minute)</label>
+                                <input type="number" class="form-control" value="60" min="10" max="1000">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">CORS Origin</label>
+                                <input type="text" class="form-control" value="*">
+                                <small class="text-muted">Use * for all origins or specify domains</small>
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="btn btn-dark" id="saveAdvancedSettings">
+                            <i class="bi bi-save"></i> Save Advanced Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Settings Modal -->
+<div class="modal fade" id="resetModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Reset Settings to Default</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This action cannot be undone!
+                </div>
+                
+                <p>Resetting will:</p>
+                <ul>
+                    <li>Restore all settings to factory defaults</li>
+                    <li>Clear all custom configurations</li>
+                    <li>Remove all API keys and integration settings</li>
+                </ul>
+                <p><strong>Note:</strong> This will NOT delete transaction data, user accounts, or products.</p>
+                
+                <div class="mb-3">
+                    <label class="form-label">Confirm by typing "RESET"</label>
+                    <input type="text" class="form-control" id="resetConfirm" placeholder="Type RESET here">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmResetBtn" disabled>
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset Settings
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Tab navigation
+    $('.list-group-item').click(function(e) {
+        e.preventDefault();
+        $('.list-group-item').removeClass('active');
+        $(this).addClass('active');
+    });
+    
+    // Color picker
+    $('.color-picker').click(function() {
+        $('.color-picker').removeClass('active');
+        $(this).addClass('active');
+        const color = $(this).data('color');
+        console.log('Selected color:', color);
+        // Here you would update the theme color
+    });
+    
+    // Test printer
+    $('#testPrinterBtn').click(function() {
+        if (confirm('Print test receipt?')) {
+            alert('Test receipt sent to printer!');
+        }
+    });
+    
+    // Clear cache
+    $('#clearCacheBtn').click(function() {
+        if (confirm('Clear all cache?')) {
+            alert('Cache cleared successfully!');
+        }
+    });
+    
+    // Check updates
+    $('#checkUpdatesBtn').click(function() {
+        alert('Checking for updates...\nYour system is up to date!');
+    });
+    
+    // System logs
+    $('#systemLogsBtn').click(function() {
+        alert('Opening system logs...');
+    });
+    
+    // Reset confirmation
+    $('#resetConfirm').on('input', function() {
+        const isConfirmed = $(this).val().toUpperCase() === 'RESET';
+        $('#confirmResetBtn').prop('disabled', !isConfirmed);
+    });
+    
+    // Reset settings
+    $('#confirmResetBtn').click(function() {
+        if (confirm('Are you absolutely sure?')) {
+            alert('Settings reset to default!');
+            $('#resetModal').modal('hide');
+        }
+    });
+    
+    // Generate API key
+    $('#generateAPIKey').click(function() {
+        if (confirm('Generate new API key? Old key will be invalidated.')) {
+            const newKey = 'sk_live_' + Math.random().toString(36).substr(2, 32);
+            $(this).prev('input').val(newKey);
+            alert('New API key generated!');
+        }
+    });
+    
+    // Create backup
+    $('#createBackupBtn').click(function() {
+        alert('Creating backup...\nBackup completed successfully!');
+    });
+    
+    // Restore backup
+    $('#restoreBackupBtn').click(function() {
+        if (confirm('Restore from backup? All current data will be overwritten!')) {
+            alert('Restore process started...');
+        }
+    });
+    
+    // Test database connection
+    $('#testDBConnection').click(function() {
+        alert('Testing database connection...\nConnection successful!');
+    });
+    
+    // Save advanced settings
+    $('#saveAdvancedSettings').click(function() {
+        alert('Advanced settings saved!');
+    });
+    
+    // Preview receipt
+    $('#previewReceiptBtn').click(function() {
+        alert('Opening receipt preview...');
+        // Here you would open a modal with receipt preview
+    });
+    
+    // Form submissions
+    $('form').on('submit', function(e) {
+        e.preventDefault();
+        const formId = $(this).attr('id');
+        const section = formId.replace('SettingsForm', '').replace('Form', '');
+        alert(`${section} settings saved successfully!`);
+    });
+});
+</script>
+{% endblock %}

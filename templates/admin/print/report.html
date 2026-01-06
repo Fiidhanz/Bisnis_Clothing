@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Report - {{ report.store_name }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 20mm;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 12pt;
+            line-height: 1.4;
+            color: #000;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .store-name {
+            font-size: 24pt;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .store-info {
+            font-size: 10pt;
+            margin-bottom: 10px;
+        }
+        
+        .report-title {
+            font-size: 16pt;
+            font-weight: bold;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .report-period {
+            text-align: center;
+            font-size: 12pt;
+            margin-bottom: 20px;
+        }
+        
+        .summary-section {
+            margin-bottom: 30px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .summary-card {
+            border: 1px solid #000;
+            padding: 15px;
+            text-align: center;
+            border-radius: 5px;
+        }
+        
+        .summary-label {
+            font-size: 10pt;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .summary-value {
+            font-size: 16pt;
+            font-weight: bold;
+        }
+        
+        .section-title {
+            font-size: 14pt;
+            font-weight: bold;
+            border-bottom: 1px solid #000;
+            padding-bottom: 5px;
+            margin: 20px 0 10px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 10pt;
+        }
+        
+        th {
+            background-color: #f2f2f2;
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: left;
+            font-weight: bold;
+        }
+        
+        td {
+            border: 1px solid #000;
+            padding: 8px;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .text-bold {
+            font-weight: bold;
+        }
+        
+        .total-row {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #000;
+            font-size: 9pt;
+            text-align: center;
+        }
+        
+        .signature-section {
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .signature-line {
+            width: 200px;
+            border-top: 1px solid #000;
+            margin: 40px auto 10px auto;
+        }
+        
+        .page-break {
+            page-break-before: always;
+        }
+        
+        .no-print {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="store-name">{{ report.store_name }}</div>
+        <div class="store-info">
+            {{ report.store_address }} | Telp: {{ report.store_phone }}
+        </div>
+        <div class="report-title">LAPORAN ANALITIK BISNIS</div>
+        <div class="report-period">
+            Periode: {{ report.start_date }} s/d {{ report.end_date }}<br>
+            Dicetak: {{ report.generated_at }} oleh {{ report.generated_by }}
+        </div>
+    </div>
+
+    <!-- Summary Section -->
+    <div class="summary-section">
+        <div class="section-title">RINGKASAN KINERJA</div>
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-label">Total Penjualan</div>
+                <div class="summary-value">Rp {{ "{:,.0f}".format(report.total_sales) }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Total Transaksi</div>
+                <div class="summary-value">{{ report.total_transactions }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Rata-rata Transaksi</div>
+                <div class="summary-value">Rp {{ "{:,.0f}".format(report.average_transaction) }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Produk Terjual</div>
+                <div class="summary-value">{{ report.total_products_sold }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Total Diskon</div>
+                <div class="summary-value">Rp {{ "{:,.0f}".format(report.total_discount) }}</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">Total Pajak</div>
+                <div class="summary-value">Rp {{ "{:,.0f}".format(report.total_tax) }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="section-title">RINGKASAN KEUANGAN</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Kategori</th>
+                <th class="text-right">Jumlah</th>
+                <th class="text-right">Persentase</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Total Pendapatan (Penjualan)</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(report.total_sales) }}</td>
+                <td class="text-right">100%</td>
+            </tr>
+            <tr>
+                <td>&nbsp;&nbsp;• Diskon Diberikan</td>
+                <td class="text-right">- Rp {{ "{:,.0f}".format(report.total_discount) }}</td>
+                <td class="text-right">{{ (report.total_discount/report.total_sales*100)|round(2) if report.total_sales > 0 else 0 }}%</td>
+            </tr>
+            <tr>
+                <td>&nbsp;&nbsp;• Pajak</td>
+                <td class="text-right">+ Rp {{ "{:,.0f}".format(report.total_tax) }}</td>
+                <td class="text-right">{{ (report.total_tax/report.total_sales*100)|round(2) if report.total_sales > 0 else 0 }}%</td>
+            </tr>
+            <tr>
+                <td>Pembelian Barang</td>
+                <td class="text-right">- Rp {{ "{:,.0f}".format(report.purchase_total) }}</td>
+                <td class="text-right">{{ (report.purchase_total/report.total_sales*100)|round(2) if report.total_sales > 0 else 0 }}%</td>
+            </tr>
+            <tr class="total-row">
+                <td>LABA/RUGI BERSIH</td>
+                <td class="text-right">
+                    {% set net_profit = report.total_sales - report.total_discount + report.total_tax - report.purchase_total %}
+                    Rp {{ "{:,.0f}".format(net_profit) }}
+                </td>
+                <td class="text-right">
+                    {{ (net_profit/report.total_sales*100)|round(2) if report.total_sales > 0 else 0 }}%
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Daily Transactions -->
+    <div class="section-title">TRANSAKSI HARIAN</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Tanggal</th>
+                <th class="text-right">Transaksi</th>
+                <th class="text-right">Penjualan</th>
+                <th class="text-right">Diskon</th>
+                <th class="text-right">Pajak</th>
+                <th class="text-right">Rata-rata</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for day in report.daily_data %}
+            <tr>
+                <td>{{ day.date }}</td>
+                <td class="text-right">{{ day.transactions }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(day.sales) }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(day.discount) }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(day.tax) }}</td>
+                <td class="text-right">
+                    {% if day.transactions > 0 %}
+                    Rp {{ "{:,.0f}".format(day.sales / day.transactions) }}
+                    {% else %}
+                    Rp 0
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot class="total-row">
+            <tr>
+                <td>TOTAL</td>
+                <td class="text-right">{{ report.total_transactions }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(report.total_sales) }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(report.total_discount) }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(report.total_tax) }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(report.average_transaction) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- Top Products -->
+    <div class="section-title">PRODUK TERLARIS (TOP 10)</div>
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Nama Produk</th>
+                <th>Kategori</th>
+                <th class="text-right">Terjual</th>
+                <th class="text-right">Total Penjualan</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in report.top_products %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td>{{ product.name }}</td>
+                <td>{{ product.category or 'Umum' }}</td>
+                <td class="text-right">{{ product.quantity_sold }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(product.total_sales) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-center">Tidak ada data produk</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Payment Methods -->
+    <div class="section-title">METODE PEMBAYARAN</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Metode</th>
+                <th class="text-right">Jumlah Transaksi</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Persentase</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for method in report.payment_methods %}
+            <tr>
+                <td>{{ method.payment_method|title }}</td>
+                <td class="text-right">{{ method.count }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(method.total) }}</td>
+                <td class="text-right">
+                    {{ (method.total/report.total_sales*100)|round(1) if report.total_sales > 0 else 0 }}%
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Cashier Performance -->
+    <div class="section-title">PERFORMA KASIR</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Kasir</th>
+                <th class="text-right">Transaksi</th>
+                <th class="text-right">Total Penjualan</th>
+                <th class="text-right">Rata-rata</th>
+                <th class="text-right">Persentase</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cashier in report.cashier_performance %}
+            <tr>
+                <td>{{ cashier.username }}</td>
+                <td class="text-right">{{ cashier.transactions }}</td>
+                <td class="text-right">Rp {{ "{:,.0f}".format(cashier.sales) }}</td>
+                <td class="text-right">
+                    {% if cashier.transactions > 0 %}
+                    Rp {{ "{:,.0f}".format(cashier.sales / cashier.transactions) }}
+                    {% else %}
+                    Rp 0
+                    {% endif %}
+                </td>
+                <td class="text-right">
+                    {{ (cashier.sales/report.total_sales*100)|round(1) if report.total_sales > 0 else 0 }}%
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div>Laporan ini dibuat secara otomatis oleh sistem.</div>
+        <div>Dicetak pada: {{ report.generated_at }}</div>
+        <div>Halaman 1 dari 1</div>
+    </div>
+
+    <!-- Print Button (only visible on screen) -->
+    <div class="no-print" style="position: fixed; top: 20px; right: 20px;">
+        <button onclick="window.print()" style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            🖨️ Cetak Laporan
+        </button>
+        <button onclick="window.close()" style="padding: 10px 20px; background: #f44336; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+            ✖️ Tutup
+        </button>
+    </div>
+
+    <script>
+        // Auto print when page loads
+        window.onload = function() {
+            // Option 1: Auto print (uncomment if needed)
+            // setTimeout(function() {
+            //     window.print();
+            // }, 1000);
+            
+            // Option 2: Show print dialog after load
+            // window.print();
+        };
+        
+        // Close window after print
+        window.onafterprint = function() {
+            // Optionally close window after printing
+            // window.close();
+        };
+    </script>
+</body>
+</html>

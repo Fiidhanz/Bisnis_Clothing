@@ -1,0 +1,2035 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Cash Drawer Management - BISNIS CLOTHING{% endblock %}
+{% block page_title %}Cash Drawer Management{% endblock %}
+{% block breadcrumb %}Cash Drawer{% endblock %}
+
+{% block styles %}
+<style>
+:root {
+    --primary-blue: #2c7be5;
+    --primary-blue-dark: #1c65c9;
+    --primary-blue-light: #edf2f9;
+    --secondary-blue: #6e84a3;
+    --success-green: #00d97e;
+    --warning-orange: #f6c343;
+    --danger-red: #e63757;
+    --info-cyan: #39afd1;
+    --light-gray: #f8fafc;
+    --border-color: #e3ebf6;
+    --text-dark: #12263f;
+    --text-gray: #ffffffff;
+}
+
+/* Layout and Cards */
+.cash-drawer-card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(44, 123, 229, 0.08);
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #ffffff 0%, var(--light-gray) 100%);
+    border-left: 6px solid var(--primary-blue);
+    height: 100%;
+}
+
+.cash-drawer-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(44, 123, 229, 0.15);
+}
+
+/* Status and Badges */
+.status-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+/* Amount Displays */
+.amount-display {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    letter-spacing: 0.5px;
+}
+
+.expected-amount {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.actual-amount {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--success-green);
+}
+
+/* Difference Indicators */
+.difference-positive {
+    color: var(--success-green);
+}
+
+.difference-negative {
+    color: var(--danger-red);
+}
+
+/* Denomination Styling */
+.denomination-input {
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.denomination-input:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(44, 123, 229, 0.1);
+}
+
+.denomination-row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+    transition: background-color 0.3s ease;
+}
+
+.denomination-row:hover {
+    background-color: var(--primary-blue-light);
+}
+
+.denomination-total {
+    font-weight: 600;
+    color: var(--text-dark);
+    min-width: 100px;
+    text-align: right;
+}
+
+/* Card Headers */
+.card-header {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    border: none;
+    border-radius: 12px 12px 0 0 !important;
+    padding: 1.25rem 1.5rem;
+}
+
+.card-header h5 {
+    margin: 0;
+    font-weight: 600;
+    color: white;
+}
+
+.card-header .badge {
+    background-color: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+/* Summary Items */
+.summary-item {
+    background: var(--light-gray);
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.summary-item:hover {
+    border-color: var(--primary-blue);
+    transform: translateY(-2px);
+}
+
+.summary-item-label {
+    color: var(--text-gray);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.summary-item-value {
+    color: var(--text-dark);
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+.summary-item-change {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* Buttons */
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--primary-blue) 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(44, 123, 229, 0.3);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, var(--success-green) 0%, #00c46a 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-success:hover {
+    background: linear-gradient(135deg, #00c46a 0%, var(--success-green) 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 215, 126, 0.3);
+}
+
+.btn-outline-primary {
+    border: 2px solid var(--primary-blue);
+    color: var(--primary-blue);
+    background: transparent;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-primary:hover {
+    background: var(--primary-blue);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(44, 123, 229, 0.2);
+}
+
+/* Tables */
+.table th {
+    background-color: var(--primary-blue-light);
+    color: var(--text-dark);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    border: none;
+    padding: 1rem;
+}
+
+.table td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+.table-hover tbody tr:hover {
+    background-color: var(--primary-blue-light);
+}
+
+/* Form Controls */
+.form-control, .form-select {
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 16px;
+    color: var(--text-dark);
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(44, 123, 229, 0.1);
+}
+
+.input-group-text {
+    background-color: var(--primary-blue-light);
+    border: 2px solid var(--border-color);
+    color: var(--text-dark);
+    font-weight: 500;
+}
+
+/* Badges */
+.badge {
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.badge.bg-success {
+    background-color: var(--success-green) !important;
+}
+
+.badge.bg-info {
+    background-color: var(--info-cyan) !important;
+}
+
+.badge.bg-warning {
+    background-color: var(--warning-orange) !important;
+}
+
+.badge.bg-danger {
+    background-color: var(--danger-red) !important;
+}
+
+.badge.bg-primary {
+    background-color: var(--primary-blue) !important;
+}
+
+/* Empty State */
+.empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+}
+
+.empty-state-icon {
+    color: var(--border-color);
+    font-size: 3.5rem;
+    margin-bottom: 1rem;
+}
+
+/* Reconciliation Box */
+.reconciliation-box {
+    background: linear-gradient(135deg, #ffffff 0%, var(--light-gray) 100%);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.reconciliation-box h5 {
+    color: var(--text-dark);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.reconciliation-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+.reconciliation-difference {
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+}
+
+.difference-perfect {
+    background-color: rgba(0, 215, 126, 0.1);
+    color: var(--success-green);
+    border: 2px solid var(--success-green);
+}
+
+.difference-overage {
+    background-color: rgba(246, 195, 67, 0.1);
+    color: var(--warning-orange);
+    border: 2px solid var(--warning-orange);
+}
+
+.difference-shortage {
+    background-color: rgba(230, 55, 87, 0.1);
+    color: var(--danger-red);
+    border: 2px solid var(--danger-red);
+}
+
+/* Cashier Info */
+.cashier-info {
+    background: linear-gradient(135deg, var(--primary-blue-light) 0%, #ffffff 100%);
+    border-radius: 10px;
+    padding: 15px;
+    border: 1px solid var(--border-color);
+    margin-bottom: 1.5rem;
+}
+
+.cashier-info h6 {
+    color: var(--text-dark);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.cashier-info p {
+    color: var(--text-gray);
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+/* Sales Items Styles */
+.sales-item {
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 0;
+    transition: background-color 0.2s ease;
+}
+
+.sales-item:hover {
+    background-color: var(--light-gray);
+}
+
+.sales-item-name {
+    font-weight: 500;
+    color: var(--text-dark);
+    margin-bottom: 0.25rem;
+}
+
+.sales-item-variant {
+    font-size: 0.875rem;
+    color: var(--text-gray);
+}
+
+.sales-item-quantity {
+    font-weight: 600;
+    color: var(--primary-blue);
+}
+
+.sales-item-price {
+    font-weight: 600;
+    color: var(--text-dark);
+    text-align: right;
+}
+
+.sales-item-subtotal {
+    font-weight: 700;
+    color: var(--success-green);
+    text-align: right;
+}
+
+.sales-total {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    padding: 1rem 0;
+    border-top: 2px solid var(--border-color);
+}
+
+/* Tabs Navigation */
+.nav-tabs {
+    border-bottom: 2px solid var(--border-color);
+    margin-bottom: 1.5rem;
+}
+
+.nav-tabs .nav-link {
+    border: none;
+    color: var(--text-gray);
+    font-weight: 500;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px 8px 0 0;
+    margin-right: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--primary-blue);
+    background-color: var(--primary-blue-light);
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--primary-blue);
+    background-color: white;
+    border-bottom: 3px solid var(--primary-blue);
+}
+
+/* Pagination Styles */
+.pagination-container {
+    margin-top: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background-color: var(--light-gray);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.pagination-info {
+    font-size: 0.875rem;
+    color: var(--text-gray);
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.page-item.active .page-link {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: white;
+}
+
+.page-link {
+    color: var(--primary-blue);
+    border: 1px solid var(--border-color);
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+}
+
+.page-link:hover {
+    background-color: var(--primary-blue-light);
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+}
+
+.page-item.disabled .page-link {
+    color: var(--text-gray);
+    background-color: var(--light-gray);
+    border-color: var(--border-color);
+}
+
+/* Pagination per page selector */
+.per-page-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.per-page-selector select {
+    width: 80px;
+    padding: 0.25rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .cash-drawer-card {
+        margin-bottom: 1rem;
+    }
+    
+    .summary-item {
+        margin-bottom: 1rem;
+    }
+    
+    .denomination-row {
+        padding: 8px 0;
+    }
+    
+    .table-responsive {
+        margin-bottom: 1rem;
+    }
+    
+    .sales-item-price,
+    .sales-item-subtotal {
+        text-align: left;
+        margin-top: 0.5rem;
+    }
+    
+    .pagination-container {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+    }
+    
+    .pagination-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+/* Loading animation */
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.loading {
+    animation: pulse 1.5s infinite;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--light-gray);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--secondary-blue);
+}
+
+/* Progress bars */
+.progress {
+    height: 8px;
+    background-color: var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    border-radius: 4px;
+}
+
+/* Tooltips */
+.tooltip {
+    font-size: 0.875rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ================= HEADER ================= -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="page-title text-primary mb-2">Cash Drawer Management</h1>
+                <p class="page-subtitle text-gray-600">Monitor and reconcile cash drawer activities</p>
+            </div>
+            <div class="d-flex gap-2">
+                {% if not current_drawer %}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#openDrawerModal">
+                    <i class="fas fa-cash-register me-2"></i>Open New Drawer
+                </button>
+                {% endif %}
+                <button type="button" class="btn btn-outline-primary" onclick="refreshData()">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= CURRENT DRAWER STATUS ================= -->
+{% if current_drawer %}
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card cash-drawer-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-cash-register me-2"></i>
+                    Active Cash Drawer #{{ current_drawer.drawer_number }}
+                </h5>
+                <span class="badge bg-success">OPEN</span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="cashier-info">
+                            <h6>Cashier</h6>
+                            <p>
+                                <i class="fas fa-user me-2"></i>
+                                {{ current_drawer.cashier.username if current_drawer.cashier else 'Unknown' }}
+                            </p>
+                            <div class="small text-muted">
+                                Opened: {{ current_drawer.opened_at_wib.strftime('%H:%M') if current_drawer.opened_at_wib else 'N/A' }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="row">
+                            <div class="col-sm-6 mb-3">
+                                <div class="summary-item">
+                                    <div class="summary-item-label">Opening Balance</div>
+                                    <div class="summary-item-value text-primary">
+                                        $ {{ "{:,.2f}".format(current_drawer.opening_balance) }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <div class="summary-item">
+                                    <div class="summary-item-label">Cash Sales Today</div>
+                                    <div class="summary-item-value text-success">
+                                        $ {{ "{:,.2f}".format(cash_sales) }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="summary-item">
+                                    <div class="summary-item-label">Cash In Today</div>
+                                    <div class="summary-item-value text-info">
+                                        $ {{ "{:,.2f}".format(cash_in_today) }}
+                                        <span class="summary-item-change">({{ cash_in_count }} transactions)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="summary-item">
+                                    <div class="summary-item-label">Cash Out Today</div>
+                                    <div class="summary-item-value text-warning">
+                                        $ {{ "{:,.2f}".format(cash_out_today) }}
+                                        <span class="summary-item-change">({{ cash_out_count }} transactions)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="reconciliation-box mt-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5>Expected Cash in Drawer</h5>
+                            <p class="text-muted small mb-0">
+                                Opening + Cash Sales + Cash In - Cash Out
+                            </p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <div class="expected-amount">
+                                $ {{ "{:,.2f}".format(expected_cash) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card cash-drawer-card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-center">
+                <div class="d-grid gap-3">
+                    <button type="button" class="btn btn-primary btn-lg" 
+                            data-bs-toggle="tab" data-bs-target="#reconcile-content">
+                        <i class="fas fa-calculator me-2"></i>Reconcile Drawer
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="addCashIn()">
+                        <i class="fas fa-plus-circle me-2"></i>Add Cash In
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="addCashOut()">
+                        <i class="fas fa-minus-circle me-2"></i>Add Cash Out
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+<!-- ================= TABS FOR DETAILED VIEW ================= -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="cashDrawerTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="transactions-tab" data-bs-toggle="tab" 
+                                data-bs-target="#transactions-content" type="button" role="tab">
+                            <i class="fas fa-exchange-alt me-2"></i>Cash Transactions
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="sales-tab" data-bs-toggle="tab" 
+                                data-bs-target="#sales-content" type="button" role="tab">
+                            <i class="fas fa-shopping-basket me-2"></i>Today's Sales
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="items-tab" data-bs-toggle="tab" 
+                                data-bs-target="#items-content" type="button" role="tab">
+                            <i class="fas fa-boxes me-2"></i>Sold Items
+                        </button>
+                    </li>
+                    {% if current_drawer %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="reconcile-tab" data-bs-toggle="tab" 
+                                data-bs-target="#reconcile-content" type="button" role="tab">
+                            <i class="fas fa-calculator me-2"></i>Reconcile
+                        </button>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <div class="card-body">
+                <div class="tab-content" id="cashDrawerTabContent">
+                    
+                    <!-- ===== CASH TRANSACTIONS TAB ===== -->
+                    <div class="tab-pane fade show active" id="transactions-content" role="tabpanel">
+                        {% if today_logs and today_logs.items|length > 0 %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th width="100">Time</th>
+                                        <th width="120">Type</th>
+                                        <th>Description</th>
+                                        <th width="150" class="text-end">Amount</th>
+                                        <th width="150">User</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for log in today_logs.items %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-primary-blue-light text-dark">
+                                                {{ log.created_at_wib.strftime('%H:%M') if log.created_at_wib else 'N/A' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if log.transaction_type == 'sale' %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-shopping-cart me-1"></i>Sale
+                                                </span>
+                                            {% elif log.transaction_type == 'cash_in' %}
+                                                <span class="badge bg-info">
+                                                    <i class="fas fa-plus-circle me-1"></i>Cash In
+                                                </span>
+                                            {% elif log.transaction_type == 'cash_out' %}
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-minus-circle me-1"></i>Cash Out
+                                                </span>
+                                            {% elif log.transaction_type == 'opening' %}
+                                                <span class="badge bg-primary">
+                                                    <i class="fas fa-door-open me-1"></i>Opening
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ log.transaction_type }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ log.description or 'No description' }}</td>
+                                        <td class="text-end">
+                                            <span class="fw-bold {% if log.amount > 0 %}text-success{% else %}text-danger{% endif %}">
+                                                {% if log.amount > 0 %}+{% else %}-{% endif %}
+                                                $ {{ "{:,.2f}".format(log.amount|abs) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="text-muted">
+                                                <i class="fas fa-user me-1"></i>
+                                                {{ log.user.username if log.user else 'System' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <td colspan="3" class="text-end fw-bold">Total Today:</td>
+                                        <td class="text-end fw-bold text-primary">
+                                            $ {{ "{:,.2f}".format(total_cash_flow) }}
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination for Transactions -->
+                        <div class="pagination-container">
+                            <div class="pagination-info">
+                                Showing {{ today_logs.items|length }} of {{ today_logs.total }} transactions
+                            </div>
+                            <div class="pagination-controls">
+                                <!-- Per page selector -->
+                                <div class="per-page-selector">
+                                    <span>Show:</span>
+                                    <select class="form-select form-select-sm" id="transactionsPerPage" onchange="changeTransactionsPerPage(this.value)">
+                                        <option value="10" {% if today_logs.per_page == 10 %}selected{% endif %}>10</option>
+                                        <option value="25" {% if today_logs.per_page == 25 %}selected{% endif %}>25</option>
+                                        <option value="50" {% if today_logs.per_page == 50 %}selected{% endif %}>50</option>
+                                        <option value="100" {% if today_logs.per_page == 100 %}selected{% endif %}>100</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Pagination -->
+                                <nav aria-label="Transactions pagination">
+                                    <ul class="pagination pagination-sm mb-0">
+                                        <li class="page-item {% if not today_logs.has_prev %}disabled{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', page=today_logs.prev_num, per_page=today_logs.per_page) }}" aria-label="Previous">
+                                                <span aria-hidden="true">&laquo;</span>
+                                            </a>
+                                        </li>
+                                        
+                                        {% for page_num in today_logs.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                                            {% if page_num %}
+                                                <li class="page-item {% if page_num == today_logs.page %}active{% endif %}">
+                                                    <a class="page-link" href="{{ url_for('admin_cashdrawer', page=page_num, per_page=today_logs.per_page) }}">{{ page_num }}</a>
+                                                </li>
+                                            {% else %}
+                                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        <li class="page-item {% if not today_logs.has_next %}disabled{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', page=today_logs.next_num, per_page=today_logs.per_page) }}" aria-label="Next">
+                                                <span aria-hidden="true">&raquo;</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-receipt empty-state-icon"></i>
+                            <h6 class="text-dark mb-2">No Cash Transactions Today</h6>
+                            <p class="text-muted">There are no cash transactions recorded for today.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- ===== TODAY'S SALES TAB ===== -->
+                    <div class="tab-pane fade" id="sales-content" role="tabpanel">
+                        {% if today_sales and today_sales.items|length > 0 %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th width="80">Time</th>
+                                        <th>Transaction Code</th>
+                                        <th width="100" class="text-end">Items</th>
+                                        <th width="150" class="text-end">Subtotal</th>
+                                        <th width="150" class="text-end">Total</th>
+                                        <th width="120">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for sale in today_sales.items %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-light text-dark">
+                                                {{ sale.created_at_wib.strftime('%H:%M') if sale.created_at_wib else 'N/A' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <strong>{{ sale.transaction_code }}</strong>
+                                            <div class="small text-muted">
+                                                {{ sale.cashier.username if sale.cashier else 'System' }}
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            {{ sale.item_count or 0 }} items
+                                        </td>
+                                        <td class="text-end">
+                                            $ {{ "{:,.2f}".format(sale.subtotal) }}
+                                        </td>
+                                        <td class="text-end">
+                                            <strong class="text-success">
+                                                $ {{ "{:,.2f}".format(sale.total_amount) }}
+                                            </strong>
+                                        </td>
+                                        <td>
+                                            {% if sale.status == 'completed' %}
+                                            <span class="badge bg-success">Completed</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">{{ sale.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <td colspan="2" class="text-end fw-bold">Total Today:</td>
+                                        <td class="text-end fw-bold">{{ total_items_today }} items</td>
+                                        <td class="text-end fw-bold">
+                                            $ {{ "{:,.2f}".format(total_subtotal_today) }}
+                                        </td>
+                                        <td class="text-end fw-bold text-success">
+                                            $ {{ "{:,.2f}".format(total_sales_today) }}
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination for Today's Sales -->
+                        <div class="pagination-container">
+                            <div class="pagination-info">
+                                Showing {{ today_sales.items|length }} of {{ today_sales.total }} sales
+                            </div>
+                            <div class="pagination-controls">
+                                <!-- Per page selector -->
+                                <div class="per-page-selector">
+                                    <span>Show:</span>
+                                    <select class="form-select form-select-sm" id="salesPerPage" onchange="changeSalesPerPage(this.value)">
+                                        <option value="10" {% if today_sales.per_page == 10 %}selected{% endif %}>10</option>
+                                        <option value="25" {% if today_sales.per_page == 25 %}selected{% endif %}>25</option>
+                                        <option value="50" {% if today_sales.per_page == 50 %}selected{% endif %}>50</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Pagination -->
+                                <nav aria-label="Sales pagination">
+                                    <ul class="pagination pagination-sm mb-0">
+                                        <li class="page-item {% if not today_sales.has_prev %}disabled{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', sales_page=today_sales.prev_num, sales_per_page=today_sales.per_page) }}" aria-label="Previous">
+                                                <span aria-hidden="true">&laquo;</span>
+                                            </a>
+                                        </li>
+                                        
+                                        {% for page_num in today_sales.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                                            {% if page_num %}
+                                                <li class="page-item {% if page_num == today_sales.page %}active{% endif %}">
+                                                    <a class="page-link" href="{{ url_for('admin_cashdrawer', sales_page=page_num, sales_per_page=today_sales.per_page) }}">{{ page_num }}</a>
+                                                </li>
+                                            {% else %}
+                                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        <li class="page-item {% if not today_sales.has_next %}disabled{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', sales_page=today_sales.next_num, sales_per_page=today_sales.per_page) }}" aria-label="Next">
+                                                <span aria-hidden="true">&raquo;</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-shopping-cart empty-state-icon"></i>
+                            <h6 class="text-dark mb-2">No Sales Today</h6>
+                            <p class="text-muted">There are no sales transactions recorded for today.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- ===== SOLD ITEMS TAB ===== -->
+                    <div class="tab-pane fade" id="items-content" role="tabpanel">
+                        {% if sold_items and sold_items.items|length > 0 %}
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Showing {{ sold_items.items|length }} unique items sold today
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th width="100" class="text-end">Unit Price</th>
+                                        <th width="100" class="text-center">Qty Sold</th>
+                                        <th width="150" class="text-end">Total Revenue</th>
+                                        <th width="120" class="text-center">Avg/Day</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in sold_items.items %}
+                                    <tr>
+                                        <td>
+                                            <div class="sales-item-name">
+                                                {{ item.product_name }}
+                                            </div>
+                                            {% if item.variant_name and item.variant_name != 'Default' %}
+                                            <div class="sales-item-variant">
+                                                Variant: {{ item.variant_name }}
+                                            </div>
+                                            {% endif %}
+                                            <div class="small text-muted">
+                                                SKU: {{ item.sku or 'N/A' }}
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            $ {{ "{:,.2f}".format(item.unit_price) }}
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="sales-item-quantity">
+                                                {{ item.total_quantity }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="sales-item-subtotal">
+                                                $ {{ "{:,.2f}".format(item.total_revenue) }}
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            {% set avg_per_day = item.total_quantity / days_in_period if days_in_period > 0 else item.total_quantity %}
+                                            <span class="badge bg-info">{{ "%.1f"|format(avg_per_day) }}/day</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <td class="fw-bold">TOTAL:</td>
+                                        <td></td>
+                                        <td class="text-center fw-bold text-primary">
+                                            {{ total_quantity_today }} items
+                                        </td>
+                                        <td class="text-end fw-bold text-success">
+                                            $ {{ "{:,.2f}".format(total_revenue_today) }}
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination for Sold Items -->
+                        <div class="pagination-container">
+                            <div class="pagination-info">
+                                Showing {{ sold_items.items|length }} of {{ sold_items.total }} items
+                            </div>
+                            <div class="pagination-controls">
+                                <!-- Per page selector -->
+                                <div class="per-page-selector">
+                                    <span>Show:</span>
+                                    <select class="form-select form-select-sm" id="itemsPerPage" onchange="changeItemsPerPage(this.value)">
+                                        <option value="10" {% if sold_items.per_page == 10 %}selected{% endif %}>10</option>
+                                        <option value="25" {% if sold_items.per_page == 25 %}selected{% endif %}>25</option>
+                                        <option value="50" {% if sold_items.per_page == 50 %}selected{% endif %}>50</option>
+                                        <option value="100" {% if sold_items.per_page == 100 %}selected{% endif %}>100</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Pagination -->
+                                <nav aria-label="Items pagination">
+                                    <ul class="pagination pagination-sm mb-0">
+                                        <li class="page-item {% if not sold_items.has_prev %}disabled{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', items_page=sold_items.prev_num, items_per_page=sold_items.per_page) }}" aria-label="Previous">
+                                                <span aria-hidden="true">&laquo;</span>
+                                            </a>
+                                        </li>
+                                        
+                                        {% for page_num in sold_items.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                                            {% if page_num %}
+                                                <li class="page-item {% if page_num == sold_items.page %}active{% endif %}">
+                                                    <a class="page-link" href="{{ url_for('admin_cashdrawer', items_page=page_num, items_per_page=sold_items.per_page) }}">{{ page_num }}</a>
+                                                </li>
+                                            {% else %}
+                                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        <li class="page-item {% if not sold_items.has_next %}disabled{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', items_page=sold_items.next_num, items_per_page=sold_items.per_page) }}" aria-label="Next">
+                                                <span aria-hidden="true">&raquo;</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        
+                        <!-- Top Products Chart -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Top 5 Products by Revenue</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        {% if top_products %}
+                                        <div class="row">
+                                            {% for product in top_products %}
+                                            <div class="col-md-12 mb-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="text-dark">{{ product.product_name }}</span>
+                                                    <span class="fw-bold">$ {{ "{:,.2f}".format(product.total_revenue) }}</span>
+                                                </div>
+                                                <div class="progress">
+                                                    {% set percentage = (product.total_revenue / top_products[0].total_revenue * 100) if top_products[0].total_revenue > 0 else 0 %}
+                                                    <div class="progress-bar" role="progressbar" 
+                                                         style="width: {{ percentage }}%">
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex justify-content-between text-muted small mt-1">
+                                                    <span>{{ product.total_quantity }} units</span>
+                                                    <span>{{ "%.1f%%"|format(percentage) }} of top</span>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% else %}
+                                        <div class="text-center py-4">
+                                            <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                                            <p class="text-muted">No sales data available for chart</p>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-box-open empty-state-icon"></i>
+                            <h6 class="text-dark mb-2">No Items Sold Today</h6>
+                            <p class="text-muted">No products have been sold in today's transactions.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- ===== RECONCILE TAB ===== -->
+                    {% if current_drawer %}
+                    <div class="tab-pane fade" id="reconcile-content" role="tabpanel">
+                        <form id="reconcileForm" data-drawer-id="{{ current_drawer.id }}">
+                            <div class="row">
+                                
+                                <!-- Denomination Counting -->
+                                <div class="col-lg-6 mb-4 mb-lg-0">
+                                    <h5 class="mb-3"><i class="fas fa-money-bill-wave me-2"></i>Cash Count</h5>
+                                    <p class="text-muted small mb-3">Enter quantity for each denomination</p>
+                                    
+                                    {% set denominations = [
+                                        {'value': 100, 'label': '$100', 'icon': 'fa-money-bill'},
+                                        {'value': 50, 'label': '$50', 'icon': 'fa-money-bill'},
+                                        {'value': 20, 'label': '$20', 'icon': 'fa-money-bill'},
+                                        {'value': 10, 'label': '$10', 'icon': 'fa-money-bill'},
+                                        {'value': 5, 'label': '$5', 'icon': 'fa-money-bill'},
+                                        {'value': 1, 'label': '$1', 'icon': 'fa-money-bill'},
+                                        {'value': 0.25, 'label': '25¢', 'icon': 'fa-coins'},
+                                        {'value': 0.10, 'label': '10¢', 'icon': 'fa-coins'},
+                                        {'value': 0.05, 'label': '5¢', 'icon': 'fa-coins'},
+                                        {'value': 0.01, 'label': '1¢', 'icon': 'fa-coins'}
+                                    ] %}
+                                    
+                                    <div class="table-responsive">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Denomination</th>
+                                                    <th width="120">Quantity</th>
+                                                    <th width="120" class="text-end">Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for denom in denominations %}
+                                                <tr class="denomination-row">
+                                                    <td>
+                                                        <i class="fas {{ denom.icon }} me-2 text-primary"></i>
+                                                        <strong>{{ denom.label }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="number" 
+                                                               class="form-control denomination-input" 
+                                                               data-value="{{ denom.value }}" 
+                                                               min="0" 
+                                                               value="0"
+                                                               onchange="calculateTotal()"
+                                                               style="text-align: center;">
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <span class="denomination-total" id="total-{{ denom.value }}">0</span>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    
+                                    <hr>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0">Total Counted Cash:</h5>
+                                        <h4 class="mb-0 text-primary" id="totalCounted">$0.00</h4>
+                                    </div>
+                                </div>
+
+                                <!-- Reconciliation Panel -->
+                                <div class="col-lg-6">
+                                    <h5 class="mb-3"><i class="fas fa-balance-scale me-2"></i>Reconciliation Summary</h5>
+                                    
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">Expected Cash</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-primary-blue-light">
+                                                <i class="fas fa-calculator"></i>
+                                            </span>
+                                            <input type="text" 
+                                                   class="form-control bg-light" 
+                                                   id="expectedCash" 
+                                                   readonly 
+                                                   value="{{ "{:,.2f}".format(expected_cash) }}">
+                                            <span class="input-group-text bg-primary-blue-light">USD</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">Actual Cash Counted</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-primary-blue-light">
+                                                <i class="fas fa-money-check"></i>
+                                            </span>
+                                            <input type="text" 
+                                                   class="form-control" 
+                                                   id="actualCashInput" 
+                                                   readonly>
+                                            <span class="input-group-text bg-primary-blue-light">USD</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Difference Display -->
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">Difference</label>
+                                        <div class="reconciliation-difference text-center" id="differenceContainer">
+                                            <div class="mb-2" id="differenceAmount">$0.00</div>
+                                            <div class="small" id="differenceStatus">Perfectly balanced</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-sticky-note me-2"></i>Notes (Optional)
+                                        </label>
+                                        <textarea class="form-control" 
+                                                  id="reconcileNotes" 
+                                                  rows="3" 
+                                                  placeholder="Add any notes about this reconciliation..."></textarea>
+                                    </div>
+
+                                    <div class="d-grid gap-3">
+                                        <button type="button" 
+                                                class="btn btn-success btn-lg" 
+                                                id="reconcileBtn"
+                                                onclick="reconcileDrawer()">
+                                            <i class="fas fa-check-circle me-2"></i>Reconcile & Close Drawer
+                                        </button>
+                                        
+                                        <div class="row g-2">
+                                            <div class="col">
+                                                <button type="button" 
+                                                        class="btn btn-outline-primary w-100"
+                                                        onclick="addCashIn()">
+                                                    <i class="fas fa-plus-circle me-2"></i>Add Cash In
+                                                </button>
+                                            </div>
+                                            <div class="col">
+                                                <button type="button" 
+                                                        class="btn btn-outline-primary w-100"
+                                                        onclick="addCashOut()">
+                                                    <i class="fas fa-minus-circle me-2"></i>Add Cash Out
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= DRAWER HISTORY WITH PAGINATION ================= -->
+{% if drawer_history and drawer_history.items|length > 0 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Drawer History</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th width="100">Date</th>
+                                <th width="100">Drawer #</th>
+                                <th>Cashier</th>
+                                <th width="150" class="text-end">Opening</th>
+                                <th width="150" class="text-end">Expected</th>
+                                <th width="150" class="text-end">Actual</th>
+                                <th width="150" class="text-end">Difference</th>
+                                <th width="100">Status</th>
+                                <th width="80">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for drawer in drawer_history.items %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-light text-dark">
+                                        {{ drawer.closed_at_wib.strftime('%d/%m/%Y') if drawer.closed_at_wib else 'N/A' }}
+                                    </span>
+                                </td>
+                                <td>{{ drawer.drawer_number }}</td>
+                                <td>
+                                    <span class="text-muted">
+                                        <i class="fas fa-user me-1"></i>
+                                        {{ drawer.cashier.username if drawer.cashier else 'Unknown' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    $ {{ "{:,.2f}".format(drawer.opening_balance) }}
+                                </td>
+                                <td class="text-end">
+                                    $ {{ "{:,.2f}".format(drawer.expected_cash or 0) }}
+                                </td>
+                                <td class="text-end">
+                                    $ {{ "{:,.2f}".format(drawer.actual_cash or 0) }}
+                                </td>
+                                <td class="text-end">
+                                    {% set diff = drawer.difference or 0 %}
+                                    {% if diff == 0 %}
+                                        <span class="badge bg-success">Balanced</span>
+                                    {% elif diff > 0 %}
+                                        <span class="badge bg-warning text-dark">+ $ {{ "{:,.2f}".format(diff) }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">- $ {{ "{:,.2f}".format(diff|abs) }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if drawer.status == 'reconciled' %}
+                                        <span class="badge bg-success">Reconciled</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ drawer.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewDrawerDetails({{ drawer.id }})" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination for Drawer History -->
+                <div class="pagination-container">
+                    <div class="pagination-info">
+                        Showing {{ drawer_history.items|length }} of {{ drawer_history.total }} drawer records
+                    </div>
+                    <div class="pagination-controls">
+                        <!-- Per page selector -->
+                        <div class="per-page-selector">
+                            <span>Show:</span>
+                            <select class="form-select form-select-sm" id="historyPerPage" onchange="changeHistoryPerPage(this.value)">
+                                <option value="5" {% if drawer_history.per_page == 5 %}selected{% endif %}>5</option>
+                                <option value="10" {% if drawer_history.per_page == 10 %}selected{% endif %}>10</option>
+                                <option value="25" {% if drawer_history.per_page == 25 %}selected{% endif %}>25</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <nav aria-label="History pagination">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item {% if not drawer_history.has_prev %}disabled{% endif %}">
+                                    <a class="page-link" href="{{ url_for('admin_cashdrawer', history_page=drawer_history.prev_num, history_per_page=drawer_history.per_page) }}" aria-label="Previous">
+                                        <span aria-hidden="true">&laquo;</span>
+                                    </a>
+                                </li>
+                                
+                                {% for page_num in drawer_history.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                                    {% if page_num %}
+                                        <li class="page-item {% if page_num == drawer_history.page %}active{% endif %}">
+                                            <a class="page-link" href="{{ url_for('admin_cashdrawer', history_page=page_num, history_per_page=drawer_history.per_page) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                <li class="page-item {% if not drawer_history.has_next %}disabled{% endif %}">
+                                    <a class="page-link" href="{{ url_for('admin_cashdrawer', history_page=drawer_history.next_num, history_per_page=drawer_history.per_page) }}" aria-label="Next">
+                                        <span aria-hidden="true">&raquo;</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ================= OPEN DRAWER MODAL ================= -->
+<div class="modal fade" id="openDrawerModal" tabindex="-1" aria-labelledby="openDrawerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="openDrawerModalLabel">
+                    <i class="fas fa-cash-register me-2"></i>Open New Cash Drawer
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="openDrawerForm">
+                    <div class="mb-3">
+                        <label for="cashierSelect" class="form-label">Select Cashier *</label>
+                        <select class="form-select" id="cashierSelect" required>
+                            <option value="">-- Choose Cashier --</option>
+                            {% for cashier in cashiers %}
+                            <option value="{{ cashier.id }}">{{ cashier.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="openingBalance" class="form-label">Opening Balance *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="openingBalance" 
+                                   value="500.00" 
+                                   min="0" 
+                                   step="0.01"
+                                   required>
+                        </div>
+                        <div class="form-text">Recommended: $500.00</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="drawerNumber" class="form-label">Drawer Number</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="drawerNumber" 
+                               value="1" 
+                               placeholder="e.g., 1, 2, 3">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="openNewDrawer()">
+                    <i class="fas fa-door-open me-2"></i>Open Drawer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Format currency for display
+function formatCurrency(amount) {
+    return '$' + amount.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+}
+
+// Format number for input fields (remove formatting)
+function formatNumber(number) {
+    return parseFloat(number).toFixed(2);
+}
+
+// Calculate total from denomination inputs
+function calculateTotal() {
+    let total = 0;
+    
+    document.querySelectorAll('.denomination-input').forEach(input => {
+        const value = parseFloat(input.dataset.value) || 0;
+        const quantity = parseInt(input.value) || 0;
+        const subtotal = value * quantity;
+        
+        // Update subtotal display
+        const totalElement = document.getElementById(`total-${value}`);
+        if (totalElement) {
+            totalElement.textContent = formatCurrency(subtotal);
+        }
+        
+        total += subtotal;
+    });
+    
+    // Update displays
+    const totalCounted = document.getElementById('totalCounted');
+    const actualCashInput = document.getElementById('actualCashInput');
+    
+    if (totalCounted) totalCounted.textContent = formatCurrency(total);
+    if (actualCashInput) actualCashInput.value = formatNumber(total);
+    
+    // Calculate and update difference
+    updateDifference(total);
+}
+
+// Update difference display
+function updateDifference(actualCash) {
+    const expectedElement = document.getElementById('expectedCash');
+    if (!expectedElement) return;
+    
+    const expectedValue = parseFloat(expectedElement.value.replace(/[^0-9.]/g, '')) || 0;
+    const difference = actualCash - expectedValue;
+    
+    const differenceAmount = document.getElementById('differenceAmount');
+    const differenceContainer = document.getElementById('differenceContainer');
+    const statusText = document.getElementById('differenceStatus');
+    
+    if (!differenceAmount || !differenceContainer || !statusText) return;
+    
+    differenceAmount.textContent = formatCurrency(difference);
+    
+    // Update styling based on difference
+    if (Math.abs(difference) < 0.01) { // Less than 1 cent difference
+        differenceContainer.className = 'reconciliation-difference text-center difference-perfect';
+        statusText.textContent = '✓ Perfectly balanced';
+        statusText.className = 'small text-success';
+    } else if (difference > 0) {
+        differenceContainer.className = 'reconciliation-difference text-center difference-overage';
+        statusText.textContent = `↑ Overage: ${formatCurrency(difference)}`;
+        statusText.className = 'small text-warning';
+    } else {
+        differenceContainer.className = 'reconciliation-difference text-center difference-shortage';
+        statusText.textContent = `↓ Shortage: ${formatCurrency(Math.abs(difference))}`;
+        statusText.className = 'small text-danger';
+    }
+}
+
+// Reconcile drawer
+function reconcileDrawer() {
+    const drawerId = document.getElementById('reconcileForm')?.dataset.drawerId;
+    if (!drawerId) {
+        showNotification('No active drawer found', 'danger');
+        return;
+    }
+    
+    const actualCash = parseFloat(document.getElementById('actualCashInput').value.replace(/[^0-9.]/g, '')) || 0;
+    const notes = document.getElementById('reconcileNotes').value;
+    
+    // Collect denominations
+    const denominations = [];
+    document.querySelectorAll('.denomination-input').forEach(input => {
+        const value = parseFloat(input.dataset.value);
+        const quantity = parseInt(input.value) || 0;
+        if (quantity > 0) {
+            denominations.push({
+                denomination: value,
+                quantity: quantity
+            });
+        }
+    });
+    
+    // Validate
+    if (actualCash === 0) {
+        showNotification('Please count cash first by entering denominations', 'warning');
+        return;
+    }
+    
+    // Show confirmation with details
+    const expectedValue = parseFloat(document.getElementById('expectedCash').value.replace(/[^0-9.]/g, ''));
+    const difference = actualCash - expectedValue;
+    const message = `Are you sure you want to reconcile and close this drawer?\n\n` +
+                    `Expected: $${formatNumber(expectedValue)}\n` +
+                    `Actual: $${formatNumber(actualCash)}\n` +
+                    `Difference: ${formatCurrency(difference)}\n\n` +
+                    `This action cannot be undone.`;
+    
+    if (!confirm(message)) {
+        return;
+    }
+    
+    // Show loading
+    const reconcileBtn = document.getElementById('reconcileBtn');
+    const originalText = reconcileBtn.innerHTML;
+    reconcileBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+    reconcileBtn.disabled = true;
+    
+    // Send request
+    fetch(`/admin/cashdrawer/${drawerId}/reconcile`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            actual_cash: actualCash,
+            denominations: denominations,
+            notes: notes
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Drawer reconciled successfully!', 'success');
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showNotification(data.message || 'Failed to reconcile drawer', 'danger');
+            reconcileBtn.innerHTML = originalText;
+            reconcileBtn.disabled = false;
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'danger');
+        reconcileBtn.innerHTML = originalText;
+        reconcileBtn.disabled = false;
+        console.error('Error:', error);
+    });
+}
+
+// Add cash in
+function addCashIn() {
+    const drawerId = document.getElementById('reconcileForm')?.dataset.drawerId;
+    if (!drawerId) {
+        showNotification('No active drawer found', 'danger');
+        return;
+    }
+    
+    const amount = prompt('Enter amount to add to cash drawer:', '0.00');
+    if (amount && parseFloat(amount) > 0) {
+        fetch(`/admin/cashdrawer/${drawerId}/cash-in`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                amount: parseFloat(amount),
+                description: 'Manual cash addition'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Cash added successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error: ' + data.message, 'danger');
+            }
+        })
+        .catch(error => {
+            showNotification('Error: ' + error.message, 'danger');
+        });
+    }
+}
+
+// Add cash out
+function addCashOut() {
+    const drawerId = document.getElementById('reconcileForm')?.dataset.drawerId;
+    if (!drawerId) {
+        showNotification('No active drawer found', 'danger');
+        return;
+    }
+    
+    const amount = prompt('Enter amount to withdraw from cash drawer:', '0.00');
+    if (amount && parseFloat(amount) > 0) {
+        fetch(`/admin/cashdrawer/${drawerId}/cash-out`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                amount: parseFloat(amount),
+                description: 'Manual cash withdrawal'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Cash withdrawn successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error: ' + data.message, 'danger');
+            }
+        })
+        .catch(error => {
+            showNotification('Error: ' + error.message, 'danger');
+        });
+    }
+}
+
+// Open new drawer
+function openNewDrawer() {
+    const cashierId = document.getElementById('cashierSelect').value;
+    const openingBalance = document.getElementById('openingBalance').value;
+    const drawerNumber = document.getElementById('drawerNumber').value || '1';
+    
+    if (!cashierId) {
+        showNotification('Please select a cashier', 'warning');
+        return;
+    }
+    
+    if (!openingBalance || parseFloat(openingBalance) <= 0) {
+        showNotification('Please enter a valid opening balance', 'warning');
+        return;
+    }
+    
+    fetch('/admin/cashdrawer/open', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            cashier_id: cashierId,
+            opening_balance: parseFloat(openingBalance),
+            drawer_number: drawerNumber
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Cash drawer opened successfully', 'success');
+            $('#openDrawerModal').modal('hide');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showNotification('Error: ' + data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'danger');
+    });
+}
+
+// Refresh data
+function refreshData() {
+    location.reload();
+}
+
+// Show notification
+function showNotification(message, type = 'info') {
+    // Remove existing notifications
+    const existingAlerts = document.querySelectorAll('.custom-alert');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Create alert
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `custom-alert alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = `
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        min-width: 300px;
+        max-width: 400px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border: none;
+        border-radius: 8px;
+        animation: slideIn 0.3s ease;
+    `;
+    
+    const icon = type === 'success' ? 'check-circle' : 
+                type === 'danger' ? 'exclamation-circle' : 
+                type === 'warning' ? 'exclamation-triangle' : 'info-circle';
+    
+    alertDiv.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="fas fa-${icon} me-3" style="font-size: 1.25rem;"></i>
+            <div class="flex-grow-1">
+                <strong>${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
+                <div>${message}</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Add animation style
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // Add to body
+    document.body.appendChild(alertDiv);
+    
+    // Auto remove
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.classList.remove('show');
+            setTimeout(() => alertDiv.remove(), 300);
+        }
+    }, 5000);
+}
+
+// Change per page for transactions
+function changeTransactionsPerPage(perPage) {
+    const url = new URL(window.location);
+    url.searchParams.set('page', '1');
+    url.searchParams.set('per_page', perPage);
+    // Preserve other pagination parameters
+    if (url.searchParams.has('sales_page')) {
+        url.searchParams.set('sales_page', '1');
+    }
+    if (url.searchParams.has('items_page')) {
+        url.searchParams.set('items_page', '1');
+    }
+    if (url.searchParams.has('history_page')) {
+        url.searchParams.set('history_page', '1');
+    }
+    window.location.href = url.toString();
+}
+
+// Change per page for sales
+function changeSalesPerPage(perPage) {
+    const url = new URL(window.location);
+    url.searchParams.set('sales_page', '1');
+    url.searchParams.set('sales_per_page', perPage);
+    // Preserve other pagination parameters
+    if (url.searchParams.has('page')) {
+        url.searchParams.set('page', '1');
+    }
+    window.location.href = url.toString();
+}
+
+// Change per page for items
+function changeItemsPerPage(perPage) {
+    const url = new URL(window.location);
+    url.searchParams.set('items_page', '1');
+    url.searchParams.set('items_per_page', perPage);
+    // Preserve other pagination parameters
+    if (url.searchParams.has('page')) {
+        url.searchParams.set('page', '1');
+    }
+    window.location.href = url.toString();
+}
+
+// Change per page for history
+function changeHistoryPerPage(perPage) {
+    const url = new URL(window.location);
+    url.searchParams.set('history_page', '1');
+    url.searchParams.set('history_per_page', perPage);
+    // Preserve other pagination parameters
+    if (url.searchParams.has('page')) {
+        url.searchParams.set('page', '1');
+    }
+    window.location.href = url.toString();
+}
+
+// View drawer details
+function viewDrawerDetails(drawerId) {
+    fetch(`/admin/cashdrawer/${drawerId}/details`)
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const drawer = data.drawer;
+            
+            // Create modal content
+            let modalContent = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Drawer Details #${drawer.drawer_number}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Cashier:</strong> ${drawer.cashier}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Status:</strong> <span class="badge bg-${drawer.status === 'reconciled' ? 'success' : 'secondary'}">${drawer.status}</span>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Opened:</strong> ${drawer.opened_at_wib || drawer.opened_at}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Closed:</strong> ${drawer.closed_at_wib || drawer.closed_at || 'N/A'}
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>Opening Balance:</strong><br>
+                                <span class="text-primary fw-bold">${formatCurrency(drawer.opening_balance)}</span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Expected Cash:</strong><br>
+                                <span class="text-dark fw-bold">${formatCurrency(drawer.expected_cash)}</span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Actual Cash:</strong><br>
+                                <span class="text-success fw-bold">${formatCurrency(drawer.actual_cash)}</span>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <strong>Difference:</strong><br>
+                                <span class="badge ${drawer.difference === 0 ? 'bg-success' : drawer.difference > 0 ? 'bg-warning text-dark' : 'bg-danger'}">
+                                    ${drawer.difference === 0 ? 'Balanced' : formatCurrency(drawer.difference)}
+                                </span>
+                            </div>
+                        </div>
+            `;
+            
+            // Add notes if available
+            if (drawer.notes) {
+                modalContent += `
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <strong>Notes:</strong><br>
+                            <div class="alert alert-info">${drawer.notes}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            modalContent += `
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            `;
+            
+            // Create and show modal
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.id = 'drawerDetailsModal';
+            modal.tabIndex = '-1';
+            modal.innerHTML = modalContent;
+            
+            document.body.appendChild(modal);
+            const modalInstance = new bootstrap.Modal(modal);
+            modalInstance.show();
+            
+            // Remove modal from DOM when hidden
+            modal.addEventListener('hidden.bs.modal', function () {
+                document.body.removeChild(modal);
+            });
+        } else {
+            showNotification('Failed to load drawer details', 'danger');
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'danger');
+    });
+}
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', function() {
+    // Calculate initial total if reconciliation form exists
+    if (document.getElementById('reconcileForm')) {
+        calculateTotal();
+        
+        // Add auto-calculation on input
+        document.querySelectorAll('.denomination-input').forEach(input => {
+            input.addEventListener('input', calculateTotal);
+        });
+    }
+    
+    // Initialize tabs
+    const triggerTabList = [].slice.call(document.querySelectorAll('#cashDrawerTabs button'));
+    triggerTabList.forEach(function (triggerEl) {
+        const tabTrigger = new bootstrap.Tab(triggerEl);
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault();
+            tabTrigger.show();
+            
+            // Save active tab to localStorage
+            localStorage.setItem('cashdrawerActiveTab', triggerEl.id);
+        });
+    });
+    
+    // Restore active tab from localStorage
+    const savedTab = localStorage.getItem('cashdrawerActiveTab');
+    if (savedTab) {
+        const savedTabElement = document.querySelector(`#${savedTab}`);
+        if (savedTabElement) {
+            const tab = new bootstrap.Tab(savedTabElement);
+            tab.show();
+        }
+    }
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl + R to refresh
+        if (e.ctrlKey && e.key === 'r') {
+            e.preventDefault();
+            refreshData();
+        }
+    });
+});
+</script>
+{% endblock %}

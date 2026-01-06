@@ -1,0 +1,1978 @@
+{% extends "cashier/layout.html" %}
+
+{% block title %}Aktivitas - Dili Society{% endblock %}
+
+{% block page_title %}Aktivitas Transaksi{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Section - Mobile Optimized -->
+    <div class="card border-0 shadow-sm mb-2 mb-md-4">
+        <div class="card-body p-2 p-md-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+                <div class="mb-2 mb-md-0">
+                    <h2 class="h5 mb-1 mb-md-2 fw-bold text-navy-dark">
+                        <i class="fas fa-receipt d-inline d-md-none me-2"></i>
+                        Aktivitas Transaksi
+                    </h2>
+                    <p class="text-muted mb-0 small d-none d-md-block">Riwayat penjualan dan aktivitas kasir</p>
+                </div>
+                <div class="d-flex align-items-center gap-2 w-100 w-md-auto">
+                    <!-- Date Filter -->
+                    <div class="position-relative flex-grow-1 flex-md-grow-0" style="min-width: 120px;">
+                        <div class="position-absolute top-50 start-0 translate-middle-y ps-2 ps-md-3">
+                            <i class="fas fa-calendar-alt text-muted"></i>
+                        </div>
+                        <input type="date" id="dateFilter" 
+                               class="form-control form-control-sm ps-4 ps-md-5 border border-light"
+                               style="width: 100%;">
+                    </div>
+                    <!-- Print Button -->
+                    <button onclick="ActivityManager.printReport()" 
+                            class="btn btn-primary btn-sm d-flex align-items-center gap-1 flex-shrink-0">
+                        <i class="fas fa-print"></i>
+                        <span class="d-none d-sm-inline d-md-inline">Cetak</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content - Mobile First -->
+    <div class="row g-2 g-md-4">
+        <!-- Left Column - Transaction List -->
+        <div class="col-12 col-lg-5 col-xl-4">
+            <!-- Search and Filter Card -->
+            <div class="card border-0 shadow-sm mb-2 mb-md-4">
+                <div class="card-body p-2 p-md-4">
+                    <!-- Search Bar -->
+                    <div class="input-group input-group-sm mb-2 mb-md-3">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               id="searchInput" 
+                               class="form-control form-control-sm border-start-0"
+                               placeholder="Cari invoice, customer, atau produk...">
+                    </div>
+                    
+                    <!-- Filter Buttons -->
+                    <div class="row g-2 mb-2">
+                        <div class="col-8">
+                            <button onclick="ActivityManager.filterByDate('today')" 
+                                    class="btn btn-outline-primary btn-sm w-100">
+                                <i class="fas fa-calendar-day me-1"></i> Hari Ini
+                            </button>
+                        </div>
+                        <div class="col-4">
+                            <button onclick="ActivityManager.resetFilters()" 
+                                    class="btn btn-outline-secondary btn-sm w-100">
+                                <i class="fas fa-redo"></i>
+                                <span class="d-none d-sm-inline ms-1">Reset</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Active Filters -->
+                    <div id="activeFilters" class="d-flex flex-wrap gap-1 mb-2"></div>
+                    
+                    <!-- Date Range Info -->
+                    <div id="dateRangeInfo" class="text-muted small">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <span id="dateInfoText">Menampilkan data hari ini</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Transaction List Card -->
+            <div class="card border-0 shadow-sm" style="min-height: 400px;">
+                <div class="card-header bg-white border-bottom py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold text-navy-dark small">
+                            <i class="fas fa-list-alt me-2 text-primary d-none d-md-inline"></i>
+                            Daftar Transaksi
+                        </h5>
+                        <div class="text-end">
+                            <div class="text-muted small">
+                                <span id="transactionCount">0</span> transaksi
+                            </div>
+                            <div class="fw-bold text-primary small" id="totalAmountDisplay">$ 0</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Loading State -->
+                <div id="loadingState" class="card-body text-center py-5">
+                    <div class="spinner-border text-primary mb-3" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mb-0">Memuat transaksi...</p>
+                </div>
+                
+                <!-- Empty State -->
+                <div id="emptyState" class="card-body text-center py-5 d-none">
+                    <div class="text-muted mb-3">
+                        <i class="fas fa-receipt fa-2x opacity-50"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Belum ada transaksi</h5>
+                    <p class="text-muted mb-3 small">Tidak ada transaksi untuk filter yang dipilih</p>
+                    <button onclick="ActivityManager.resetFilters()" 
+                            class="btn btn-primary btn-sm">
+                        <i class="fas fa-redo me-1"></i> Reset Filter
+                    </button>
+                </div>
+                
+                <!-- Transaction List -->
+                <div id="transactionsContainer" class="list-group list-group-flush" 
+                     style="max-height: 350px; overflow-y: auto;">
+                    <!-- Transactions will be loaded here -->
+                </div>
+                
+                <!-- Pagination -->
+                <div id="pagination" class="card-footer bg-white border-top py-2 px-3 d-none">
+                    <!-- Pagination will be loaded here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column - Transaction Detail & Summary -->
+        <div class="col-12 col-lg-7 col-xl-8 mt-3 mt-lg-0">
+            <!-- Transaction Detail Panel -->
+            <div id="transactionDetailPanel" class="card border-0 shadow-sm mb-3 d-none">
+                <div class="card-header bg-white border-bottom py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <!-- Mobile Back Button -->
+                            <button onclick="ActivityManager.closeDetailPanel()" 
+                                    class="btn btn-outline-secondary btn-sm me-2 d-lg-none">
+                                <i class="fas fa-arrow-left"></i>
+                            </button>
+                            <div>
+                                <h5 class="mb-0 fw-bold text-navy-dark small">
+                                    <i class="fas fa-file-invoice me-2 text-primary d-none d-md-inline"></i>
+                                    Detail Transaksi
+                                </h5>
+                                <div class="mt-1" id="transactionDetailHeader">
+                                    <!-- Transaction info will appear here -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <button onclick="ActivityManager.printReceipt()" 
+                                    id="printReceiptBtn"
+                                    class="btn btn-primary btn-sm">
+                                <i class="fas fa-print"></i>
+                                <span class="d-none d-md-inline ms-1">Cetak</span>
+                            </button>
+                            <button onclick="ActivityManager.closeDetailPanel()" 
+                                    class="btn btn-outline-secondary btn-sm d-none d-lg-block">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Loading State for Detail -->
+                <div id="detailLoadingState" class="card-body text-center py-5 d-none">
+                    <div class="spinner-border text-primary mb-3" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mb-0">Memuat detail transaksi...</p>
+                </div>
+                
+                <!-- Detail Content -->
+                <div id="detailContent" class="card-body p-2 p-md-3" 
+                     style="max-height: 400px; overflow-y: auto;">
+                    <!-- Content will be loaded here -->
+                </div>
+            </div>
+            
+            <!-- Empty State for Detail Panel -->
+            <div id="detailEmptyState" class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5 px-3">
+                    <div class="text-muted mb-4">
+                        <i class="fas fa-receipt fa-3x opacity-50"></i>
+                    </div>
+                    <h4 class="fw-bold text-navy-dark mb-2">Belum ada transaksi dipilih</h4>
+                    <p class="text-muted mb-4">Pilih salah satu transaksi dari daftar untuk melihat detail</p>
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <div class="bg-light p-3 rounded">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 rounded p-2 me-3">
+                                        <i class="fas fa-mouse-pointer text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <p class="fw-medium mb-0">Klik transaksi</p>
+                                        <p class="text-muted small mb-0">Pilih dari daftar di sebelah kiri</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Summary Card -->
+            <div id="summaryCard" class="card border-0 shadow-sm mt-3">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0 fw-bold text-navy-dark">
+                            <i class="fas fa-chart-pie me-2 text-primary"></i>
+                            Ringkasan
+                        </h5>
+                        <span class="text-muted small" id="summaryPeriod">Hari ini</span>
+                    </div>
+                    
+                    <!-- Total Revenue -->
+                    <div class="bg-primary bg-opacity-10 p-3 rounded mb-3">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary bg-opacity-25 rounded p-2 me-3">
+                                <i class="fas fa-coins text-primary"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="text-muted small mb-1">Total Penghasilan</p>
+                                <h3 class="fw-bold text-primary mb-0" id="summaryRevenue">$ 0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats -->
+                    <div class="row mb-3">
+                        <div class="col-6 col-md-3 mb-2">
+                            <div class="text-center">
+                                <p class="text-muted small mb-1">Transaksi</p>
+                                <h4 class="fw-bold text-navy-dark" id="summaryTransactions">0</h4>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 mb-2">
+                            <div class="text-center">
+                                <p class="text-muted small mb-1">Produk</p>
+                                <h4 class="fw-bold text-navy-dark" id="summaryItems">0</h4>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 mb-2">
+                            <div class="text-center">
+                                <p class="text-muted small mb-1">Rata-rata</p>
+                                <h4 class="fw-bold text-navy-dark" id="summaryAvgTransaction">$ 0</h4>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 mb-2">
+                            <div class="text-center">
+                                <p class="text-muted small mb-1">Metode</p>
+                                <h4 class="fw-bold text-navy-dark">Cash</h4>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button onclick="ActivityManager.printReport()" 
+                                    class="btn btn-primary w-100">
+                                <i class="fas fa-print me-2"></i> Cetak
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button onclick="ActivityManager.exportReport()" 
+                                    class="btn btn-outline-primary w-100">
+                                <i class="fas fa-download me-2"></i> Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Template (Hidden) -->
+<div id="printTemplate" class="d-none">
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+    <div id="printArea"></div>
+</div>
+
+<script>
+// ✅ SEMUA FUNGSI JAVASCRIPT TETAP SAMA PERSIS 100%
+// ✅ TIDAK ADA YANG DIHILANGKAN ATAU DIGANTI
+const ActivityManager = {
+    currentPage: 1,
+    itemsPerPage: 10,
+    totalPages: 1,
+    totalTransactions: 0,
+    allTransactions: [],
+    currentTransaction: null,
+    activeFilters: {
+        status: 'all',
+        date: new Date().toISOString().split('T')[0],
+        dateRange: 'today'
+    },
+    currentStats: null,
+    isMobile: window.innerWidth < 768,
+    
+    async init() {
+        console.log('🚀 Activity Manager Initializing...');
+        
+        this.isMobile = window.innerWidth < 768;
+        this.itemsPerPage = this.isMobile ? 5 : 10;
+        
+        const today = new Date().toISOString().split('T')[0];
+        const dateInput = document.getElementById('dateFilter');
+        if (dateInput) {
+            dateInput.value = today;
+            dateInput.max = today;
+        }
+        
+        this.setupEventListeners();
+        await this.loadStats();
+        await this.loadTransactions();
+        this.updateActiveFiltersDisplay();
+        this.updateDateRangeInfo();
+        
+        console.log('✅ Activity Manager initialized');
+    },
+    
+    setupEventListeners() {
+        const dateFilter = document.getElementById('dateFilter');
+        if (dateFilter) {
+            dateFilter.addEventListener('change', async (e) => {
+                this.activeFilters.date = e.target.value || new Date().toISOString().split('T')[0];
+                this.activeFilters.dateRange = 'custom';
+                this.currentPage = 1;
+                await this.loadStats();
+                await this.loadTransactions();
+                this.updateActiveFiltersDisplay();
+                this.updateDateRangeInfo();
+            });
+        }
+        
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            let searchTimeout;
+            searchInput.addEventListener('input', () => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    this.currentPage = 1;
+                    this.loadTransactions();
+                }, 500);
+            });
+        }
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('transactionDetailPanel').classList.contains('d-none') === false) {
+                this.closeDetailPanel();
+            }
+        });
+        
+        window.addEventListener('resize', this.handleResize.bind(this));
+    },
+    
+    handleResize() {
+        const wasMobile = this.isMobile;
+        this.isMobile = window.innerWidth < 768;
+        
+        if (wasMobile !== this.isMobile) {
+            this.itemsPerPage = this.isMobile ? 5 : 10;
+            this.loadTransactions();
+        }
+    },
+    
+    async loadStats() {
+        try {
+            const date = this.activeFilters.date;
+            const response = await fetch(`/api/cashier/activity/stats?date=${encodeURIComponent(date)}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                this.currentStats = data.stats;
+                this.updateStatsDisplay(data.stats);
+            } else {
+                this.currentStats = {
+                    total_sales: 0,
+                    total_transactions: 0,
+                    total_items: 0,
+                    cash_sales: 0,
+                    avg_transaction: 0
+                };
+                this.updateStatsDisplay(this.currentStats);
+            }
+        } catch (error) {
+            console.error('Error loading stats:', error);
+            this.currentStats = {
+                total_sales: 0,
+                total_transactions: 0,
+                total_items: 0,
+                cash_sales: 0,
+                avg_transaction: 0
+            };
+            this.updateStatsDisplay(this.currentStats);
+        }
+    },
+    
+    updateStatsDisplay(stats) {
+        document.getElementById('summaryRevenue').textContent = `$ ${this.formatNumber(stats.total_sales)}`;
+        document.getElementById('summaryTransactions').textContent = stats.total_transactions;
+        document.getElementById('summaryItems').textContent = stats.total_items;
+        document.getElementById('summaryAvgTransaction').textContent = `$ ${this.formatNumber(Math.round(stats.avg_transaction || 0))}`;
+        
+        const periodText = this.getDateRangeText();
+        document.getElementById('summaryPeriod').textContent = periodText;
+        document.getElementById('dateInfoText').textContent = periodText;
+        
+        document.getElementById('totalAmountDisplay').textContent = `$ ${this.formatNumber(stats.total_sales || 0)}`;
+    },
+    
+    async loadTransactions() {
+        try {
+            this.showLoadingState();
+            
+            const searchQuery = document.getElementById('searchInput')?.value.trim() || '';
+            const date = this.activeFilters.date;
+            
+            const params = new URLSearchParams({
+                page: this.currentPage,
+                per_page: this.itemsPerPage,
+                status: this.activeFilters.status,
+                date: date,
+                search: searchQuery
+            });
+            
+            const response = await fetch(`/api/cashier/activity/transactions?${params}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                if (data.transactions && data.transactions.length > 0) {
+                    this.allTransactions = data.transactions;
+                    this.totalTransactions = data.total || data.transactions.length;
+                    this.totalPages = data.pages || Math.ceil(this.totalTransactions / this.itemsPerPage);
+                    
+                    this.updateTransactionsUI(data.transactions);
+                    this.updatePagination(data);
+                    
+                    document.getElementById('transactionCount').textContent = this.totalTransactions;
+                    
+                    if (!this.isMobile && data.transactions.length > 0 && !this.currentTransaction) {
+                        await this.viewTransactionDetail(data.transactions[0].id);
+                    }
+                } else {
+                    this.showEmptyState();
+                    this.hideDetailPanel();
+                }
+            } else {
+                this.showEmptyState();
+                this.hideDetailPanel();
+                console.error('API Error:', data.message);
+            }
+        } catch (error) {
+            console.error('Error loading transactions:', error);
+            this.showEmptyState();
+            this.hideDetailPanel();
+        }
+    },
+    
+    updateTransactionsUI(transactions) {
+        const container = document.getElementById('transactionsContainer');
+        const loadingState = document.getElementById('loadingState');
+        const emptyState = document.getElementById('emptyState');
+        
+        this.hideLoadingState();
+        emptyState.classList.add('d-none');
+        container.classList.remove('d-none');
+        
+        if (transactions.length === 0) {
+            container.innerHTML = `
+                <div class="list-group-item text-center py-4">
+                    <div class="text-muted mb-2">
+                        <i class="fas fa-receipt fa-2x opacity-50"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1 small">Belum ada transaksi</h5>
+                    <p class="text-muted mb-2 small">Tidak ada transaksi untuk filter yang dipilih</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const transactionsHtml = transactions.map(transaction => {
+            const createdDate = new Date(transaction.created_at);
+            const status = transaction.status === 'completed' ? 'Selesai' : 
+                          transaction.status === 'cancelled' ? 'Batal' : 
+                          transaction.status;
+            
+            const totalItems = transaction.items ? transaction.items.length : 0;
+            const isActive = this.currentTransaction && this.currentTransaction.id === transaction.id;
+            
+            if (this.isMobile) {
+                return `
+                <div class="list-group-item list-group-item-action ${isActive ? 'active' : ''}" 
+                     onclick="ActivityManager.viewTransactionDetail(${transaction.id})">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="badge bg-primary mb-1">${transaction.transaction_code}</div>
+                            <div class="small text-muted mb-1">${this.formatDateOnly(createdDate)} • ${this.formatTime(createdDate)}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-primary mb-1">$ ${this.formatNumber(transaction.total_amount || 0)}</div>
+                            <span class="badge ${this.getStatusColor(transaction.status)}">
+                                ${status}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="small">
+                        <div class="d-flex justify-content-between">
+                            <span>Kasir: ${transaction.cashier || 'Unknown'}</span>
+                            <span>${totalItems} item • ${transaction.payment_method === 'cash' ? 'Cash' : 'Transfer'}</span>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+            
+            return `
+            <div class="list-group-item list-group-item-action ${isActive ? 'active' : ''}" 
+                 onclick="ActivityManager.viewTransactionDetail(${transaction.id})">
+                <div class="d-flex w-100 justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-primary me-2">${transaction.transaction_code}</span>
+                        <small class="text-muted">${this.formatDateOnly(createdDate)} • ${this.formatTime(createdDate)}</small>
+                        ${isActive ? `
+                            <span class="badge bg-primary ms-2">
+                                <i class="fas fa-eye me-1"></i> Terpilih
+                            </span>
+                        ` : ''}
+                    </div>
+                    <div class="text-end">
+                        <h6 class="mb-1 text-primary">$ ${this.formatNumber(transaction.total_amount || 0)}</h6>
+                        <span class="badge ${this.getStatusColor(transaction.status)}">
+                            ${status}
+                        </span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1 fw-medium">Pelanggan</p>
+                        <small class="text-muted">Kasir: ${transaction.cashier || 'Unknown'}</small>
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted">
+                            <i class="fas fa-box me-1"></i> ${totalItems} item
+                            <span class="mx-2">•</span>
+                            <i class="fas fa-money-bill-wave me-1"></i> ${transaction.payment_method === 'cash' ? 'Cash' : 'Transfer'}
+                        </small>
+                    </div>
+                </div>
+                
+                ${transaction.items && transaction.items.length > 0 ? `
+                <div class="mt-3">
+                    <div class="d-flex flex-wrap gap-1">
+                        ${transaction.items.slice(0, 3).map(item => `
+                            <span class="badge bg-light text-dark border border-light">
+                                <i class="fas fa-tshirt me-1 text-xs"></i>
+                                ${item.product_name} (${item.quantity})
+                            </span>
+                        `).join('')}
+                        ${transaction.items.length > 3 ? `
+                            <span class="badge bg-light text-dark border border-light">
+                                +${transaction.items.length - 3} lainnya
+                            </span>
+                        ` : ''}
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+            `;
+        }).join('');
+        
+        container.innerHTML = transactionsHtml;
+    },
+    
+    updatePagination(data) {
+        const pagination = document.getElementById('pagination');
+        if (!pagination) return;
+        
+        if (this.totalPages <= 1) {
+            pagination.classList.add('d-none');
+            return;
+        }
+        
+        pagination.classList.remove('d-none');
+        
+        if (this.isMobile) {
+            pagination.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center">
+                    <button onclick="ActivityManager.changePage(${this.currentPage - 1})"
+                            class="btn btn-outline-secondary btn-sm ${this.currentPage <= 1 ? 'disabled' : ''}"
+                            ${this.currentPage <= 1 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span class="text-muted small">
+                        Halaman ${this.currentPage} dari ${this.totalPages}
+                    </span>
+                    <button onclick="ActivityManager.changePage(${this.currentPage + 1})"
+                            class="btn btn-outline-secondary btn-sm ${this.currentPage >= this.totalPages ? 'disabled' : ''}"
+                            ${this.currentPage >= this.totalPages ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            `;
+            return;
+        }
+        
+        let paginationHtml = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    Menampilkan ${(this.currentPage - 1) * this.itemsPerPage + 1} - 
+                    ${Math.min(this.currentPage * this.itemsPerPage, this.totalTransactions)} dari ${this.totalTransactions}
+                </div>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+        `;
+        
+        paginationHtml += `
+            <li class="page-item ${this.currentPage <= 1 ? 'disabled' : ''}">
+                <button class="page-link" onclick="ActivityManager.changePage(${this.currentPage - 1})">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </li>
+        `;
+        
+        const startPage = Math.max(1, this.currentPage - 1);
+        const endPage = Math.min(this.totalPages, startPage + 2);
+        
+        for (let i = startPage; i <= endPage; i++) {
+            if (i === this.currentPage) {
+                paginationHtml += `
+                    <li class="page-item active">
+                        <span class="page-link">${i}</span>
+                    </li>
+                `;
+            } else {
+                paginationHtml += `
+                    <li class="page-item">
+                        <button class="page-link" onclick="ActivityManager.changePage(${i})">${i}</button>
+                    </li>
+                `;
+            }
+        }
+        
+        paginationHtml += `
+            <li class="page-item ${this.currentPage >= this.totalPages ? 'disabled' : ''}">
+                <button class="page-link" onclick="ActivityManager.changePage(${this.currentPage + 1})">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </li>
+        `;
+        
+        paginationHtml += `</ul></nav></div>`;
+        pagination.innerHTML = paginationHtml;
+    },
+    
+    async changePage(page) {
+        if (page < 1 || page > this.totalPages) return;
+        
+        this.currentPage = page;
+        await this.loadTransactions();
+        
+        if (this.isMobile) {
+            document.getElementById('transactionsContainer').scrollTop = 0;
+        }
+    },
+    
+    showLoadingState() {
+        const loadingState = document.getElementById('loadingState');
+        const transactionsContainer = document.getElementById('transactionsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const pagination = document.getElementById('pagination');
+        
+        if (loadingState) loadingState.classList.remove('d-none');
+        if (transactionsContainer) transactionsContainer.classList.add('d-none');
+        if (emptyState) emptyState.classList.add('d-none');
+        if (pagination) pagination.classList.add('d-none');
+    },
+    
+    hideLoadingState() {
+        const loadingState = document.getElementById('loadingState');
+        if (loadingState) loadingState.classList.add('d-none');
+    },
+    
+    showEmptyState() {
+        const loadingState = document.getElementById('loadingState');
+        const transactionsContainer = document.getElementById('transactionsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const pagination = document.getElementById('pagination');
+        
+        if (loadingState) loadingState.classList.add('d-none');
+        if (transactionsContainer) transactionsContainer.classList.add('d-none');
+        if (emptyState) emptyState.classList.remove('d-none');
+        if (pagination) pagination.classList.add('d-none');
+    },
+    
+    async viewTransactionDetail(transactionId) {
+        try {
+            this.showDetailLoading();
+            
+            const response = await fetch(`/api/cashier/transaction/${transactionId}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                this.currentTransaction = data.transaction;
+                this.showTransactionDetail(data.transaction);
+                this.updateActiveStateInList(transactionId);
+            } else {
+                console.error('Error loading transaction detail:', data.message);
+                this.showDetailError(data.message);
+            }
+        } catch (error) {
+            console.error('Error loading transaction detail:', error);
+            this.showDetailError('Terjadi kesalahan saat memuat detail transaksi');
+        }
+    },
+    
+    showTransactionDetail(transaction) {
+        document.getElementById('detailEmptyState').classList.add('d-none');
+        document.getElementById('summaryCard').classList.add('d-none');
+        document.getElementById('transactionDetailPanel').classList.remove('d-none');
+        
+        this.hideDetailLoading();
+        
+        const createdDate = new Date(transaction.created_at);
+        const status = transaction.status === 'completed' ? 'Selesai' : 
+                      transaction.status === 'cancelled' ? 'Batal' : 
+                      transaction.status;
+        
+        const headerHtml = this.isMobile ? `
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <span class="badge bg-primary">${transaction.transaction_code}</span>
+                <span class="text-muted small">
+                    <i class="fas fa-calendar-alt me-1"></i> ${this.formatDate(createdDate)}
+                </span>
+                <span class="badge ${this.getStatusColor(transaction.status)}">
+                    ${status}
+                </span>
+            </div>
+        ` : `
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-primary">${transaction.transaction_code}</span>
+                <span class="text-muted small">
+                    <i class="fas fa-calendar-alt me-1"></i> ${this.formatDate(createdDate)}
+                </span>
+                <span class="badge ${this.getStatusColor(transaction.status)}">
+                    <i class="fas fa-circle me-1"></i> ${status}
+                </span>
+                <span class="badge bg-light text-dark border">
+                    <i class="fas fa-money-bill-wave me-1"></i> ${transaction.payment_method === 'cash' ? 'Cash' : 'Transfer'}
+                </span>
+            </div>
+        `;
+        
+        document.getElementById('transactionDetailHeader').innerHTML = headerHtml;
+        document.getElementById('printReceiptBtn').onclick = () => this.printReceipt(transaction.transaction_code);
+        
+        const detailContent = document.getElementById('detailContent');
+        
+        if (this.isMobile) {
+            detailContent.innerHTML = `
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <div class="card bg-light border-0">
+                            <div class="card-body p-2">
+                                <h6 class="card-title text-muted mb-2 small">
+                                    <i class="fas fa-user me-1"></i> Pelanggan
+                                </h6>
+                                <p class="card-text fw-medium small">Pelanggan</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card bg-light border-0">
+                            <div class="card-body p-2">
+                                <h6 class="card-title text-muted mb-2 small">
+                                    <i class="fas fa-user-tie me-1"></i> Kasir
+                                </h6>
+                                <p class="card-text fw-medium small">${transaction.cashier}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h5 class="fw-bold text-navy-dark mb-2">Detail Barang</h5>
+                    <div class="table-responsive">
+                        <table class="table table-borderless small">
+                            <thead>
+                                <tr class="border-bottom">
+                                    <th>Produk</th>
+                                    <th class="text-end">Qty</th>
+                                    <th class="text-end">Harga</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${transaction.items && transaction.items.length > 0 ? 
+                                    transaction.items.map(item => `
+                                        <tr class="border-bottom">
+                                            <td>
+                                                <div class="fw-medium">${item.product_name}</div>
+                                                ${item.variant_name ? `<small class="text-muted">${item.variant_name}</small>` : ''}
+                                            </td>
+                                            <td class="text-end">${item.quantity}</td>
+                                            <td class="text-end">$ ${this.formatNumber(item.price)}</td>
+                                            <td class="text-end fw-bold">$ ${this.formatNumber(item.subtotal)}</td>
+                                        </tr>
+                                    `).join('') : 
+                                    `<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada data barang</td></tr>`
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="card bg-light border-0 mb-3">
+                    <div class="card-body p-3">
+                        <h5 class="fw-bold text-navy-dark mb-2">Ringkasan</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Subtotal:</span>
+                            <span class="fw-medium">$ ${this.formatNumber(transaction.subtotal || 0)}</span>
+                        </div>
+                        ${transaction.discount > 0 ? `
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Diskon:</span>
+                            <span class="fw-medium text-danger">-$ ${this.formatNumber(transaction.discount)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="fw-bold text-navy-dark">Total:</span>
+                            <span class="fw-bold text-primary">$ ${this.formatNumber(transaction.total_amount || 0)}</span>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <div class="bg-white rounded p-2">
+                                    <small class="text-muted d-block">Dibayar</small>
+                                    <span class="fw-bold text-success">$ ${this.formatNumber(transaction.amount_paid || 0)}</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="bg-white rounded p-2">
+                                    <small class="text-muted d-block">Kembalian</small>
+                                    <span class="fw-bold text-primary">$ ${this.formatNumber(transaction.change_amount || 0)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pt-2 border-top">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="text-muted small">
+                            <i class="fas fa-info-circle me-1"></i>
+                            ${transaction.items_count || transaction.items?.length || 0} item
+                        </div>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+        
+        detailContent.innerHTML = `
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted mb-3">
+                                <i class="fas fa-user me-2"></i> Pelanggan
+                            </h6>
+                            <p class="card-text fw-medium">Pelanggan</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted mb-3">
+                                <i class="fas fa-user-tie me-2"></i> Kasir
+                            </h6>
+                            <p class="card-text fw-medium">${transaction.cashier}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <h5 class="fw-bold text-navy-dark mb-3">Detail Barang</h5>
+                <div class="table-responsive">
+                    <table class="table table-borderless">
+                        <thead>
+                            <tr class="border-bottom">
+                                <th>Produk</th>
+                                <th class="text-end">Qty</th>
+                                <th class="text-end">Harga</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${transaction.items && transaction.items.length > 0 ? 
+                                transaction.items.map(item => `
+                                    <tr class="border-bottom">
+                                        <td>
+                                            <div class="fw-medium">${item.product_name}</div>
+                                            ${item.variant_name ? `<small class="text-muted">${item.variant_name}</small>` : ''}
+                                        </td>
+                                        <td class="text-end">${item.quantity}</td>
+                                        <td class="text-end">$ ${this.formatNumber(item.price)}</td>
+                                        <td class="text-end fw-bold">$ ${this.formatNumber(item.subtotal)}</td>
+                                    </tr>
+                                `).join('') : 
+                                `<tr><td colspan="4" class="text-center text-muted py-4">Tidak ada data barang</td></tr>`
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card bg-light border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold text-navy-dark mb-3">Ringkasan Transaksi</h5>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Subtotal Barang:</span>
+                                <span class="fw-medium">$ ${this.formatNumber(transaction.subtotal || 0)}</span>
+                            </div>
+                            ${transaction.discount > 0 ? `
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Diskon:</span>
+                                <span class="fw-medium text-danger">-$ ${this.formatNumber(transaction.discount)}</span>
+                            </div>
+                            ` : ''}
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="fw-bold text-navy-dark">Total Penghasilan:</span>
+                                <span class="fw-bold text-primary">$ ${this.formatNumber(transaction.total_amount || 0)}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="bg-white rounded p-3">
+                                <div class="mb-2">
+                                    <small class="text-muted d-block">Dibayar</small>
+                                    <span class="fw-bold text-success">$ ${this.formatNumber(transaction.amount_paid || 0)}</span>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Kembalian</small>
+                                    <span class="fw-bold text-primary">$ ${this.formatNumber(transaction.change_amount || 0)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 pt-3 border-top">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="text-muted small">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Transaksi ini termasuk ${transaction.items_count || transaction.items?.length || 0} item
+                    </div>
+                </div>
+            </div>
+        `;
+    },
+    
+    updateActiveStateInList(transactionId) {
+        document.querySelectorAll('.list-group-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        
+        const selectedItem = document.querySelector(`.list-group-item[onclick*="viewTransactionDetail(${transactionId})"]`);
+        if (selectedItem) {
+            selectedItem.classList.add('active');
+            
+            if (!this.isMobile) {
+                selectedItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+    },
+    
+    showDetailLoading() {
+        document.getElementById('detailLoadingState').classList.remove('d-none');
+        document.getElementById('detailContent').innerHTML = '';
+    },
+    
+    hideDetailLoading() {
+        document.getElementById('detailLoadingState').classList.add('d-none');
+    },
+    
+    showDetailError(message) {
+        document.getElementById('detailEmptyState').classList.add('d-none');
+        document.getElementById('summaryCard').classList.add('d-none');
+        document.getElementById('transactionDetailPanel').classList.remove('d-none');
+        
+        document.getElementById('detailContent').innerHTML = `
+            <div class="text-center py-4">
+                <div class="text-danger mb-3">
+                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Gagal Memuat Detail</h5>
+                <p class="text-muted mb-3">${message}</p>
+                <button onclick="ActivityManager.closeDetailPanel()" 
+                        class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-arrow-left me-2"></i> Kembali
+                </button>
+            </div>
+        `;
+    },
+    
+    hideDetailPanel() {
+        document.getElementById('transactionDetailPanel').classList.add('d-none');
+        document.getElementById('detailEmptyState').classList.remove('d-none');
+        document.getElementById('summaryCard').classList.remove('d-none');
+        this.currentTransaction = null;
+    },
+    
+    closeDetailPanel() {
+        this.hideDetailPanel();
+        
+        document.querySelectorAll('.list-group-item').forEach(item => {
+            item.classList.remove('active');
+        });
+    },
+    
+    filterByStatus(status) {
+        this.activeFilters.status = status;
+        this.currentPage = 1;
+        this.updateActiveFiltersDisplay();
+        this.loadStats();
+        this.loadTransactions();
+        this.closeDetailPanel();
+    },
+    
+    filterByDateRange(range) {
+        const today = new Date();
+        let targetDate = new Date();
+        
+        switch(range) {
+            case 'today':
+                targetDate = today;
+                break;
+            case 'yesterday':
+                targetDate = new Date(today);
+                targetDate.setDate(targetDate.getDate() - 1);
+                break;
+            case 'week':
+                targetDate = new Date(today);
+                targetDate.setDate(targetDate.getDate() - 7);
+                break;
+            case 'month':
+                targetDate = new Date(today);
+                targetDate.setDate(targetDate.getDate() - 30);
+                break;
+            default:
+                targetDate = today;
+        }
+        
+        const dateStr = targetDate.toISOString().split('T')[0];
+        this.activeFilters.date = dateStr;
+        this.activeFilters.dateRange = range;
+        document.getElementById('dateFilter').value = dateStr;
+        this.currentPage = 1;
+        this.updateActiveFiltersDisplay();
+        this.updateDateRangeInfo();
+        this.loadStats();
+        this.loadTransactions();
+        this.closeDetailPanel();
+    },
+    
+    filterByDate(type) {
+        if (type === 'today') {
+            this.filterByDateRange('today');
+        }
+    },
+    
+    resetFilters() {
+        this.activeFilters = {
+            status: 'all',
+            date: new Date().toISOString().split('T')[0],
+            dateRange: 'today'
+        };
+        
+        document.getElementById('dateFilter').value = this.activeFilters.date;
+        document.getElementById('searchInput').value = '';
+        this.currentPage = 1;
+        
+        this.updateActiveFiltersDisplay();
+        this.updateDateRangeInfo();
+        this.loadStats();
+        this.loadTransactions();
+        this.closeDetailPanel();
+    },
+    
+    updateActiveFiltersDisplay() {
+        const container = document.getElementById('activeFilters');
+        if (!container) return;
+        
+        const filters = [];
+        
+        if (this.activeFilters.status !== 'all') {
+            filters.push({
+                label: this.activeFilters.status === 'completed' ? 'Selesai' : 'Batal',
+                type: 'status'
+            });
+        }
+        
+        if (filters.length > 0) {
+            container.innerHTML = filters.map(filter => `
+                <div class="badge bg-primary d-flex align-items-center small">
+                    ${filter.label}
+                    <button onclick="ActivityManager.removeFilter('${filter.type}')" class="btn-close btn-close-white ms-1" style="font-size: 0.6rem;"></button>
+                </div>
+            `).join('');
+        } else {
+            container.innerHTML = '';
+        }
+    },
+    
+    updateDateRangeInfo() {
+        const dateInfoText = document.getElementById('dateInfoText');
+        if (dateInfoText) {
+            dateInfoText.textContent = this.getDateRangeText();
+        }
+    },
+    
+    getDateRangeText() {
+        const today = new Date();
+        let dateText = '';
+        
+        switch(this.activeFilters.dateRange) {
+            case 'today':
+                dateText = `Menampilkan data hari ini (${this.formatDateForDisplay(today)})`;
+                break;
+            case 'yesterday':
+                const yesterday = new Date(today);
+                yesterday.setDate(yesterday.getDate() - 1);
+                dateText = `Menampilkan data kemarin (${this.formatDateForDisplay(yesterday)})`;
+                break;
+            case 'week':
+                const weekAgo = new Date(today);
+                weekAgo.setDate(weekAgo.getDate() - 7);
+                dateText = `Menampilkan data 7 hari terakhir (${this.formatDateForDisplay(weekAgo)} - ${this.formatDateForDisplay(today)})`;
+                break;
+            case 'month':
+                const monthAgo = new Date(today);
+                monthAgo.setDate(monthAgo.getDate() - 30);
+                dateText = `Menampilkan data 30 hari terakhir (${this.formatDateForDisplay(monthAgo)} - ${this.formatDateForDisplay(today)})`;
+                break;
+            case 'custom':
+                const customDate = new Date(this.activeFilters.date);
+                dateText = `Menampilkan data tanggal ${this.formatDateForDisplay(customDate)}`;
+                break;
+            default:
+                dateText = `Menampilkan data hari ini (${this.formatDateForDisplay(today)})`;
+        }
+        
+        return dateText;
+    },
+    
+    removeFilter(type) {
+        switch(type) {
+            case 'status':
+                this.activeFilters.status = 'all';
+                break;
+        }
+        
+        this.currentPage = 1;
+        this.updateActiveFiltersDisplay();
+        this.loadStats();
+        this.loadTransactions();
+    },
+    
+    printReport() {
+        try {
+            const periodText = this.getDateRangeText();
+            const printDate = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            let totalRevenue = 0;
+            let totalItems = 0;
+            let transactionList = '';
+            
+            this.allTransactions.forEach(transaction => {
+                totalRevenue += transaction.total_amount || 0;
+                totalItems += transaction.items_count || transaction.items?.length || 0;
+                
+                const createdDate = new Date(transaction.created_at);
+                const status = transaction.status === 'completed' ? 'Selesai' : 
+                              transaction.status === 'cancelled' ? 'Batal' : 
+                              transaction.status;
+                
+                transactionList += `
+                    <div style="border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 15px; padding: 15px; break-inside: avoid;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                            <div>
+                                <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                                    <span style="background-color: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                                        ${transaction.transaction_code}
+                                    </span>
+                                    <span style="color: #6b7280; font-size: 11px; margin-left: 8px;">
+                                        ${this.formatDateOnly(createdDate)} • ${this.formatTime(createdDate)}
+                                    </span>
+                                </div>
+                                <div style="color: #374151; font-size: 14px; margin-bottom: 5px;">
+                                    <strong>Customer:</strong> Pelanggan
+                                </div>
+                                <div style="color: #6b7280; font-size: 12px; margin-bottom: 10px;">
+                                    <strong>Kasir:</strong> ${transaction.cashier}
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 16px; font-weight: bold; color: #1f2937; margin-bottom: 5px;">
+                                    $ ${this.formatNumber(transaction.total_amount)}
+                                </div>
+                                <span style="display: inline-block; padding: 4px 8px; font-size: 10px; font-weight: 600; border-radius: 12px; ${status === 'Selesai' ? 'background-color: #d1fae5; color: #065f46;' : 'background-color: #fee2e2; color: #991b1b;'}">
+                                    ${status}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #f3f4f6;">
+                            <div style="color: #4b5563; font-size: 12px; margin-bottom: 8px;">
+                                <strong>Detail Barang:</strong>
+                            </div>
+                            ${transaction.items && transaction.items.map(item => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f9fafb;">
+                                    <div>
+                                        <span style="color: #1f2937;">${item.product_name}</span>
+                                        ${item.variant_name ? `<span style="color: #6b7280; margin-left: 5px;">(${item.variant_name})</span>` : ''}
+                                        <div style="color: #6b7280; margin-top: 2px;">
+                                            ${item.quantity} × $ ${this.formatNumber(item.price)}
+                                        </div>
+                                    </div>
+                                    <div style="color: #1f2937; font-weight: 600;">
+                                        $ ${this.formatNumber(item.subtotal)}
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${(!transaction.items || transaction.items.length === 0) ? `
+                                <div style="color: #6b7280; text-align: center; padding: 10px; font-size: 12px;">
+                                    Tidak ada detail barang tersedia
+                                </div>
+                            ` : ''}
+                            <div style="display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e5e7eb; font-size: 11px;">
+                                <div style="color: #6b7280;">
+                                    ${transaction.items_count || transaction.items?.length || 0} item
+                                    <span style="margin: 0 5px;">•</span>
+                                    Cash
+                                </div>
+                                <div style="color: #6b7280;">
+                                    Subtotal: $ ${this.formatNumber(transaction.subtotal)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Laporan Transaksi Detail - ${this.formatDateForDisplay(new Date(this.activeFilters.date))}</title>
+                    <style>
+                        body {
+                            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                            margin: 0;
+                            padding: 20px;
+                            color: #333;
+                        }
+                        
+                        .header {
+                            text-align: center;
+                            margin-bottom: 30px;
+                            padding-bottom: 20px;
+                            border-bottom: 3px solid #2563eb;
+                        }
+                        
+                        .header h1 {
+                            color: #2563eb;
+                            margin: 0 0 10px 0;
+                            font-size: 24px;
+                        }
+                        
+                        .header p {
+                            color: #6b7280;
+                            margin: 5px 0;
+                            font-size: 14px;
+                        }
+                        
+                        .summary {
+                            display: grid;
+                            grid-template-columns: repeat(2, 1fr);
+                            gap: 15px;
+                            margin-bottom: 25px;
+                        }
+                        
+                        .summary-item {
+                            border: 1px solid #e5e7eb;
+                            border-radius: 8px;
+                            padding: 15px;
+                            background: #f9fafb;
+                            text-align: center;
+                        }
+                        
+                        .summary-item.highlight {
+                            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+                            color: white;
+                            border: none;
+                        }
+                        
+                        .summary-item h3 {
+                            margin: 0 0 8px 0;
+                            font-size: 13px;
+                            color: #6b7280;
+                        }
+                        
+                        .summary-item.highlight h3 {
+                            color: #e0e7ff;
+                        }
+                        
+                        .summary-value {
+                            font-size: 20px;
+                            font-weight: bold;
+                            color: #1f2937;
+                        }
+                        
+                        .summary-item.highlight .summary-value {
+                            color: white;
+                        }
+                        
+                        .transactions-header {
+                            margin: 30px 0 15px 0;
+                            padding-bottom: 10px;
+                            border-bottom: 2px solid #2563eb;
+                        }
+                        
+                        .transactions-header h2 {
+                            color: #374151;
+                            margin: 0;
+                            font-size: 18px;
+                        }
+                        
+                        .transactions-count {
+                            color: #6b7280;
+                            font-size: 13px;
+                            margin-top: 5px;
+                        }
+                        
+                        .footer {
+                            margin-top: 40px;
+                            padding-top: 20px;
+                            border-top: 2px solid #e5e7eb;
+                            text-align: center;
+                            font-size: 12px;
+                            color: #6b7280;
+                        }
+                        
+                        @media print {
+                            @page {
+                                margin: 15mm;
+                            }
+                            
+                            body {
+                                padding: 0;
+                            }
+                            
+                            .no-print {
+                                display: none;
+                            }
+                            
+                            .header {
+                                margin-bottom: 20px;
+                            }
+                            
+                            .summary {
+                                grid-template-columns: repeat(2, 1fr);
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>LAPORAN TRANSAKSI DETAIL</h1>
+                        <p>${periodText}</p>
+                        <p>Dicetak pada: ${printDate}</p>
+                    </div>
+                    
+                    <div class="summary">
+                        <div class="summary-item highlight">
+                            <h3>TOTAL PENGHASILAN</h3>
+                            <div class="summary-value">$ ${this.formatNumber(totalRevenue)}</div>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <h3>JUMLAH TRANSAKSI</h3>
+                            <div class="summary-value">${this.allTransactions.length}</div>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <h3>TOTAL ITEM TERJUAL</h3>
+                            <div class="summary-value">${totalItems}</div>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <h3>RATA-RATA PER TRANSAKSI</h3>
+                            <div class="summary-value">$ ${this.formatNumber(this.allTransactions.length > 0 ? totalRevenue / this.allTransactions.length : 0)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="transactions-header">
+                        <h2>DETAIL TRANSAKSI</h2>
+                        <div class="transactions-count">
+                            Total ${this.allTransactions.length} transaksi ditemukan
+                        </div>
+                    </div>
+                    
+                    ${transactionList || '<p style="text-align: center; color: #6b7280; padding: 40px;">Tidak ada transaksi untuk ditampilkan</p>'}
+                    
+                    <div class="footer">
+                        <p>Laporan ini dicetak secara otomatis dari sistem kasir</p>
+                        <p>Dili Society &copy; ${new Date().getFullYear()}</p>
+                    </div>
+                    
+                    <div class="no-print" style="margin-top: 20px; text-align: center;">
+                        <button onclick="window.print()" style="padding: 10px 20px; background: #2563eb; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            🖨️ Cetak Laporan
+                        </button>
+                        <button onclick="window.close()" style="padding: 10px 20px; background: #6b7280; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+                            ✖️ Tutup
+                        </button>
+                    </div>
+                    
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                            }, 1000);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            
+        } catch (error) {
+            console.error('Error printing report:', error);
+            alert('Terjadi kesalahan saat mencetak laporan');
+        }
+    },
+    
+    printReceipt(transactionCode) {
+        if (this.currentTransaction) {
+            const printWindow = window.open('', '_blank', 'width=400,height=600');
+            const receiptDate = new Date(this.currentTransaction.created_at);
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Struk ${this.currentTransaction.transaction_code}</title>
+                    <style>
+                        body {
+                            font-family: 'Courier New', monospace;
+                            margin: 0;
+                            padding: 20px;
+                            width: 300px;
+                            font-size: 12px;
+                            line-height: 1.4;
+                        }
+                        
+                        .header {
+                            text-align: center;
+                            margin-bottom: 20px;
+                        }
+                        
+                        .header h1 {
+                            margin: 0;
+                            font-size: 16px;
+                            font-weight: bold;
+                        }
+                        
+                        .header p {
+                            margin: 2px 0;
+                        }
+                        
+                        .divider {
+                            border-top: 1px dashed #000;
+                            margin: 10px 0;
+                        }
+                        
+                        .item {
+                            margin: 5px 0;
+                        }
+                        
+                        .total {
+                            font-weight: bold;
+                            font-size: 14px;
+                        }
+                        
+                        .footer {
+                            margin-top: 30px;
+                            text-align: center;
+                            font-size: 10px;
+                        }
+                        
+                        @media print {
+                            @page {
+                                margin: 0;
+                                size: auto;
+                            }
+                            body {
+                                margin: 0;
+                                padding: 10px;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" style="max-width: 100px; margin-bottom: 10px;">
+                        <p>R. Gov. José Celestino da Silva, Díli</p>
+                        <p>Telp: (+67) 077-430-583</p>
+                        <p>${receiptDate.toLocaleDateString('id-ID')} ${receiptDate.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})}</p>
+                        <p>Kasir: ${this.currentTransaction.cashier}</p>
+                    </div>
+                    
+                    <div class="divider"></div>
+                    
+                    <div>
+                        <p><strong>No. Transaksi:</strong> ${this.currentTransaction.transaction_code}</p>
+                        <p><strong>Customer:</strong> Pelanggan</p>
+                    </div>
+                    
+                    <div class="divider"></div>
+                    
+                    <div>
+                        <p><strong>DETAIL BARANG:</strong></p>
+                        ${this.currentTransaction.items && this.currentTransaction.items.map(item => `
+                            <div class="item">
+                                ${item.product_name}${item.variant_name ? ` (${item.variant_name})` : ''}
+                                <br>
+                                ${item.quantity} × $ ${this.formatNumber(item.price)} = $ ${this.formatNumber(item.subtotal)}
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <div class="divider"></div>
+                    
+                    <div style="text-align: right;">
+                        <p>Subtotal: $ ${this.formatNumber(this.currentTransaction.subtotal)}</p>
+                        ${this.currentTransaction.discount > 0 ? `<p>Diskon: -$ ${this.formatNumber(this.currentTransaction.discount)}</p>` : ''}
+                        <p class="total">TOTAL: $ ${this.formatNumber(this.currentTransaction.total_amount)}</p>
+                        <p>Dibayar: $ ${this.formatNumber(this.currentTransaction.amount_paid)}</p>
+                        <p>Kembali: $ ${this.formatNumber(this.currentTransaction.change_amount)}</p>
+                        <p><strong>Metode: ${this.currentTransaction.payment_method === 'cash' ? 'CASH' : 'TRANSFER'}</strong></p>
+                    </div>
+                    
+                    <div class="divider"></div>
+                    
+                    <div class="footer">
+                        <p><strong>TERIMA KASIH</strong></p>
+                        <p>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan</p>
+                    </div>
+                    
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                            }, 500);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+        } else {
+            alert('Silakan pilih transaksi terlebih dahulu');
+        }
+    },
+    
+    exportReport() {
+        try {
+            const exportData = {
+                period: this.getDateRangeText(),
+                totalRevenue: this.currentStats?.total_sales || 0,
+                totalTransactions: this.allTransactions.length,
+                totalItems: this.currentStats?.total_items || 0,
+                avgTransaction: Math.round(this.currentStats?.avg_transaction || 0),
+                cashSales: this.currentStats?.cash_sales || 0,
+                transactions: this.allTransactions.map(t => ({
+                    invoice: t.transaction_code,
+                    date: this.formatDate(new Date(t.created_at)),
+                    customer: 'Pelanggan',
+                    cashier: t.cashier,
+                    status: t.status === 'completed' ? 'Selesai' : 'Batal',
+                    payment: 'Cash',
+                    total: t.total_amount,
+                    items: t.items?.map(i => ({
+                        product: i.product_name,
+                        variant: i.variant_name,
+                        quantity: i.quantity,
+                        price: i.price,
+                        subtotal: i.subtotal
+                    })) || []
+                })),
+                exportDate: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `laporan-transaksi-detail-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            alert('Laporan detail berhasil diexport!');
+            
+        } catch (error) {
+            console.error('Error exporting report:', error);
+            alert('Terjadi kesalahan saat mengexport laporan');
+        }
+    },
+    
+    // Utility functions - SEMUA TETAP ADA
+    formatNumber(num) {
+        if (num === null || num === undefined || isNaN(num)) return '0';
+        return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    },
+    
+    formatDate(date) {
+        if (!date) return '-';
+        try {
+            const options = { 
+                day: 'numeric', 
+                month: 'short', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            return date.toLocaleDateString('id-ID', options);
+        } catch (error) {
+            return '-';
+        }
+    },
+    
+    formatDateOnly(date) {
+        if (!date) return '-';
+        try {
+            const options = { 
+                day: 'numeric', 
+                month: 'short', 
+                year: 'numeric'
+            };
+            return date.toLocaleDateString('id-ID', options);
+        } catch (error) {
+            return '-';
+        }
+    },
+    
+    formatDateForDisplay(date) {
+        if (!date) return 'Hari Ini';
+        try {
+            return date.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        } catch (error) {
+            return date;
+        }
+    },
+    
+    formatTime(date) {
+        if (!date) return '-';
+        try {
+            return date.toLocaleTimeString('id-ID', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false
+            });
+        } catch (error) {
+            return '-';
+        }
+    },
+    
+    getStatusColor(status) {
+        switch(status?.toLowerCase()) {
+            case 'completed':
+            case 'selesai':
+                return 'bg-success';
+            case 'cancelled':
+            case 'batal':
+                return 'bg-danger';
+            case 'pending':
+                return 'bg-warning';
+            default:
+                return 'bg-secondary';
+        }
+    }
+};
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    ActivityManager.init();
+    window.ActivityManager = ActivityManager;
+});
+</script>
+
+<style>
+/* Mobile-First Styles */
+.list-group-item {
+    border-left: none;
+    border-right: none;
+    padding: 0.75rem 1rem;
+    transition: all 0.2s ease;
+    border-color: #e5e7eb;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.list-group-item.active {
+    background-color: rgba(29, 78, 216, 0.1);
+    border-color: #e5e7eb;
+    color: #1f2937;
+    border-left: 4px solid #1d4ed8;
+}
+
+.list-group-item:hover:not(.active) {
+    background-color: rgba(15, 26, 47, 0.05);
+}
+
+.card {
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+}
+
+.card-header {
+    background-color: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    font-size: 14px;
+}
+
+.btn-primary {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.btn-outline-primary {
+    color: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.badge {
+    font-weight: 600;
+    font-size: 11px;
+    padding: 0.2em 0.5em;
+    border-radius: 6px;
+}
+
+.input-group-text {
+    background-color: white;
+    border-color: #e5e7eb;
+}
+
+.form-control {
+    border-color: #e5e7eb;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-size: 14px;
+}
+
+.form-control:focus {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.1);
+}
+
+#transactionsContainer {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 26, 47, 0.1) transparent;
+}
+
+#transactionsContainer::-webkit-scrollbar {
+    width: 4px;
+}
+
+#transactionsContainer::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#transactionsContainer::-webkit-scrollbar-thumb {
+    background: rgba(15, 26, 47, 0.1);
+    border-radius: 10px;
+}
+
+#transactionsContainer::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 26, 47, 0.2);
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+#transactionDetailPanel {
+    animation: slideIn 0.3s ease-out;
+}
+
+.text-navy-dark {
+    color: #0f1a2f !important;
+}
+
+.bg-primary {
+    background-color: #1d4ed8 !important;
+}
+
+.border-light {
+    border-color: #e5e7eb !important;
+}
+
+/* Mobile-specific adjustments */
+@media (max-width: 767.98px) {
+    .container-fluid {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+    
+    .card {
+        margin-bottom: 0.75rem !important;
+    }
+    
+    .btn, .btn-sm {
+        min-height: 44px !important;
+    }
+    
+    .list-group-item {
+        min-height: 60px;
+        padding: 0.75rem 1rem;
+    }
+    
+    .table {
+        font-size: 13px;
+    }
+    
+    .table th, .table td {
+        padding: 0.5rem !important;
+    }
+    
+    .col-12 {
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
+    }
+    
+    .mb-3 {
+        margin-bottom: 1rem !important;
+    }
+    
+    .p-3 {
+        padding: 1rem !important;
+    }
+    
+    #transactionDetailPanel {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        z-index: 1050 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        height: 100vh !important;
+        width: 100vw !important;
+    }
+    
+    #transactionDetailPanel:not(.d-none) ~ #summaryCard {
+        display: none !important;
+    }
+    
+    #transactionDetailPanel:not(.d-none) ~ #detailEmptyState {
+        display: none !important;
+    }
+    
+    input, select, textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* Desktop styles */
+@media (min-width: 768px) {
+    .container-fluid {
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+    }
+    
+    .d-md-block {
+        display: block !important;
+    }
+    
+    .d-md-none {
+        display: none !important;
+    }
+}
+
+/* Better touch feedback */
+.list-group-item:active {
+    background-color: rgba(29, 78, 216, 0.15) !important;
+    transform: scale(0.98);
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+/* Print styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}

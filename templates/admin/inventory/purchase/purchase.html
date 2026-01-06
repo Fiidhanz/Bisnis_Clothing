@@ -1,0 +1,1827 @@
+{% extends "admin/layout.html" %}
+
+{% block page_title %}Purchase Orders{% endblock %}
+{% block page_subtitle %}Manage and track your purchase orders{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-md-4 px-lg-5">
+    <!-- Header Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-4">
+                <div>
+                    <h1 class="page-title-main text-primary mb-2">Purchase Orders</h1>
+                    <p class="page-subtitle-main text-gray-600">Track and manage all purchase orders</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('admin_inventory_purchase_create') }}" class="btn btn-primary px-4">
+                        <i class="fas fa-plus-circle me-2"></i> Create Purchase Order
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards - Gunakan status_summary dari context -->
+    <div class="row mb-5">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon-container me-3">
+                        <i class="fas fa-clock text-primary"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value" id="pendingCount">
+                            {% if status_summary %}
+                                {{ status_summary.pending }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </div>
+                        <div class="stat-label">Pending</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon-container me-3" style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);">
+                        <i class="fas fa-check-circle text-emerald-600"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value text-emerald-600" id="approvedCount">
+                            {% if status_summary %}
+                                {{ status_summary.approved }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </div>
+                        <div class="stat-label">Approved</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon-container me-3" style="background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%);">
+                        <i class="fas fa-truck text-cyan-600"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value text-cyan-600" id="fulfilledCount">
+                            {% if status_summary %}
+                                {{ status_summary.fulfilled }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </div>
+                        <div class="stat-label">Fulfilled</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon-container me-3" style="background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);">
+                        <i class="fas fa-times-circle text-red-600"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value text-red-600" id="cancelledCount">
+                            {% if status_summary %}
+                                {{ status_summary.cancelled }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </div>
+                        <div class="stat-label">Cancelled</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <form method="GET" action="{{ url_for('admin_inventory_purchase') }}" id="filterForm">
+                        <div class="row g-3 align-items-end">
+                            <!-- Outlet Filter -->
+                            <div class="col-md-3">
+                                <label class="form-label fw-medium text-dark mb-1">Outlet</label>
+                                <select class="form-select" name="outlet" id="filterOutlet">
+                                    <option value="All Outlets" {% if filter_outlet == 'All Outlets' %}selected{% endif %}>All Outlets</option>
+                                    {% for outlet in outlets %}
+                                    <option value="{{ outlet }}" {% if filter_outlet == outlet %}selected{% endif %}>{{ outlet }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Status Filter -->
+                            <div class="col-md-3">
+                                <label class="form-label fw-medium text-dark mb-1">Status</label>
+                                <select class="form-select" name="status" id="filterStatus">
+                                    <option value="All Status" {% if filter_status == 'All Status' %}selected{% endif %}>All Status</option>
+                                    <option value="pending" {% if filter_status == 'pending' %}selected{% endif %}>Pending</option>
+                                    <option value="approved" {% if filter_status == 'approved' %}selected{% endif %}>Approved</option>
+                                    <option value="fulfilled" {% if filter_status == 'fulfilled' %}selected{% endif %}>Fulfilled</option>
+                                    <option value="cancelled" {% if filter_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Date Range -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium text-dark mb-1">Date Range</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control datepicker" name="start_date" id="startDate" 
+                                           value="{{ filter_start_date }}" placeholder="DD/MM/YYYY">
+                                    <span class="input-group-text">to</span>
+                                    <input type="text" class="form-control datepicker" name="end_date" id="endDate" 
+                                           value="{{ filter_end_date }}" placeholder="DD/MM/YYYY">
+                                </div>
+                            </div>
+                            
+                            <!-- Apply Button -->
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-filter me-2"></i> Apply
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <!-- Search -->
+                                <div class="search-container flex-grow-1 me-3">
+                                    <i class="fas fa-search search-icon text-muted"></i>
+                                    <input type="text" class="form-control search-input ps-5" 
+                                           id="searchPO" placeholder="Search by PO number, vendor, or outlet..."
+                                           value="{{ search_query }}">
+                                </div>
+                                
+                                <!-- Items Per Page Selector -->
+                                <div class="d-flex align-items-center">
+                                    <span class="text-muted me-2 d-none d-md-block">Show:</span>
+                                    <select class="form-select form-select-sm" id="itemsPerPage" style="width: auto;">
+                                        <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                                        <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+                                        <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                                        <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Purchase Orders List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-1 text-dark fw-bold">All Purchase Orders</h5>
+                            <p class="text-muted mb-0" style="font-size: 0.875rem;">
+                                {% if purchase_orders.total is defined %}
+                                    <!-- Jika pagination object -->
+                                    Showing {{ ((purchase_orders.page - 1) * purchase_orders.per_page) + 1 }} 
+                                    to 
+                                    {% set end_item = purchase_orders.page * purchase_orders.per_page %}
+                                    {{ end_item if end_item < purchase_orders.total else purchase_orders.total }}
+                                    of {{ purchase_orders.total }} order{{ 's' if purchase_orders.total != 1 else '' }}
+                                {% else %}
+                                    <!-- Jika list object -->
+                                    {% if purchase_orders %}
+                                        {{ purchase_orders|length }} order{{ 's' if purchase_orders|length != 1 else '' }}
+                                    {% else %}
+                                        0 orders
+                                    {% endif %}
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                       
+                    </div>
+                </div>
+                
+                <div class="card-body p-0">
+                    <!-- Tentukan items yang akan ditampilkan -->
+                    {% if purchase_orders.total is defined %}
+                        <!-- Pagination object -->
+                        {% set items_to_display = purchase_orders.items %}
+                        {% set has_items = purchase_orders.total > 0 %}
+                    {% else %}
+                        <!-- List object -->
+                        {% set items_to_display = purchase_orders %}
+                        {% set has_items = purchase_orders and purchase_orders|length > 0 %}
+                    {% endif %}
+                    
+                    {% if has_items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="purchaseOrdersTable">
+                            <thead class="bg-blue-50">
+                                <tr>
+                                    <th class="ps-4 py-3 text-dark fw-medium" style="font-size: 0.85rem;">PO NUMBER</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">VENDOR</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">OUTLET</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">DATE</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">TOTAL</th>
+                                    <th class="py-3 text-dark fw-medium" style="font-size: 0.85rem;">STATUS</th>
+                                    <th class="py-3 pe-4 text-dark fw-medium text-end" style="font-size: 0.85rem;">ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="purchaseOrdersTableBody">
+                                {% for po in items_to_display %}
+                                <tr data-po-id="{{ po.id|default('') }}" data-status="{{ po.status|default('pending') }}" class="po-row fade-in">
+                                    <td class="ps-4 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="po-icon me-3">
+                                                <div class="po-icon-circle bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" 
+                                                     style="width: 40px; height: 40px;">
+                                                    <i class="fas fa-file-invoice text-primary"></i>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0 fw-bold text-dark">{{ po.po_number|default('N/A') }}</h6>
+                                                <small class="text-muted">
+                                                    {% if po.items %}
+                                                        {{ po.items|length }} item{{ 's' if po.items|length != 1 else '' }}
+                                                    {% else %}
+                                                        0 items
+                                                    {% endif %}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 align-middle">
+                                        <div class="vendor-info">
+                                            <div class="fw-medium">{{ po.supplier|default('No Vendor') }}</div>
+                                            <small class="text-muted">{{ po.note|truncate(30) if po.note else 'No note' }}</small>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 align-middle">
+                                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
+                                            <i class="fas fa-store me-2"></i>{{ po.outlet|default('N/A') }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 align-middle">
+                                        <div class="date-info">
+                                            <div class="fw-medium">
+                                                {% if po.created_at_tl %}
+                                                    {{ po.created_at_tl.strftime('%d %b %Y') }}
+                                                {% elif po.created_at %}
+                                                    {{ po.created_at.strftime('%d %b %Y') }}
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </div>
+                                            <small class="text-muted">
+                                                {% if po.created_at_tl %}
+                                                    {{ po.created_at_tl.strftime('%I:%M %p') }}
+                                                {% elif po.created_at %}
+                                                    {{ po.created_at.strftime('%I:%M %p') }}
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 align-middle">
+                                        <div class="fw-bold text-dark">$ {{ "{:,.0f}".format(po.total_amount|default(0)) }}</div>
+                                    </td>
+                                    <td class="py-3 align-middle">
+                                        {% if po.status == 'pending' %}
+                                        <span class="badge bg-warning bg-opacity-10 text-warning px-3 py-2 fw-medium">
+                                            <i class="fas fa-clock me-1"></i> Pending
+                                        </span>
+                                        {% elif po.status == 'approved' %}
+                                        <span class="badge bg-info bg-opacity-10 text-info px-3 py-2 fw-medium">
+                                            <i class="fas fa-check-circle me-1"></i> Approved
+                                        </span>
+                                        {% elif po.status == 'fulfilled' %}
+                                        <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 fw-medium">
+                                            <i class="fas fa-truck me-1"></i> Fulfilled
+                                        </span>
+                                        {% elif po.status == 'cancelled' %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 fw-medium">
+                                            <i class="fas fa-times-circle me-1"></i> Cancelled
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary px-3 py-2 fw-medium">
+                                            <i class="fas fa-question-circle me-1"></i> {{ po.status|default('Unknown') }}
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 pe-4 align-middle">
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <!-- View Detail Button -->
+                                            <button class="btn btn-sm btn-outline-primary px-3 view-detail-btn" 
+                                                    title="View Details"
+                                                    data-po-id="{{ po.id|default('') }}"
+                                                    data-po-number="{{ po.po_number|default('N/A') }}">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            
+                                            <!-- Print Button -->
+                                            {% if po.status in ['approved', 'fulfilled'] %}
+                                            <a href="{{ url_for('print_purchase_order', po_id=po.id|default('')) }}" 
+                                               class="btn btn-sm btn-outline-info px-3" 
+                                               title="Print PO"
+                                               target="_blank">
+                                                <i class="fas fa-print"></i>
+                                            </a>
+                                            {% endif %}
+                                            
+                                            <!-- Approve Button -->
+                                            {% if po.status == 'pending' %}
+                                            <button class="btn btn-sm btn-outline-success px-3 approve-btn" 
+                                                    title="Approve PO"
+                                                    data-po-id="{{ po.id|default('') }}"
+                                                    data-po-number="{{ po.po_number|default('N/A') }}">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            {% endif %}
+                                            
+                                            <!-- Fulfill Button -->
+                                            {% if po.status == 'approved' %}
+                                            <button class="btn btn-sm btn-outline-success px-3 fulfill-btn" 
+                                                    title="Mark as Fulfilled"
+                                                    data-po-id="{{ po.id|default('') }}"
+                                                    data-po-number="{{ po.po_number|default('N/A') }}">
+                                                <i class="fas fa-truck"></i>
+                                            </button>
+                                            {% endif %}
+                                            
+                                            <!-- Cancel Button -->
+                                            {% if po.status == 'pending' %}
+                                            <button class="btn btn-sm btn-outline-danger cancel-btn" 
+                                                    title="Cancel PO"
+                                                    data-po-id="{{ po.id|default('') }}"
+                                                    data-po-number="{{ po.po_number|default('N/A') }}">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <div class="empty-state">
+                            <div class="empty-state-icon mb-4">
+                                <i class="fas fa-file-invoice text-blue-300" style="font-size: 3.5rem;"></i>
+                            </div>
+                            <h5 class="empty-state-title mb-2 text-dark">No Purchase Orders Found</h5>
+                            <p class="empty-state-description text-muted mb-4">
+                                Create your first purchase order to start managing inventory
+                            </p>
+                            <a href="{{ url_for('admin_inventory_purchase_create') }}" class="btn btn-primary px-4">
+                                <i class="fas fa-plus-circle me-2"></i> Create Purchase Order
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Pagination -->
+                    {% if purchase_orders.total is defined and purchase_orders.pages > 1 %}
+                    <div class="card-footer bg-white border-0 py-4">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+                            <!-- Page Info -->
+                            <div class="mb-3 mb-md-0">
+                                <p class="text-muted mb-0">
+                                    Showing 
+                                    <span class="fw-bold text-dark">{{ ((purchase_orders.page - 1) * purchase_orders.per_page) + 1 }}</span>
+                                    to 
+                                    <span class="fw-bold text-dark">
+                                        {% set end_item = purchase_orders.page * purchase_orders.per_page %}
+                                        {{ end_item if end_item < purchase_orders.total else purchase_orders.total }}
+                                    </span>
+                                    of 
+                                    <span class="fw-bold text-dark">{{ purchase_orders.total }}</span>
+                                    order{{ 's' if purchase_orders.total != 1 else '' }}
+                                </p>
+                            </div>
+                            
+                            <!-- Pagination Controls -->
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination pagination-sm mb-0">
+                                    <!-- First Page -->
+                                    <li class="page-item {% if not purchase_orders.has_prev %}disabled{% endif %}">
+                                        <a class="page-link" href="?page=1&per_page={{ purchase_orders.per_page }}{% if filter_outlet != 'All Outlets' %}&outlet={{ filter_outlet }}{% endif %}{% if filter_status != 'All Status' %}&status={{ filter_status }}{% endif %}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}" aria-label="First">
+                                            <i class="fas fa-angle-double-left"></i>
+                                        </a>
+                                    </li>
+                                    
+                                    <!-- Previous Page -->
+                                    <li class="page-item {% if not purchase_orders.has_prev %}disabled{% endif %}">
+                                        <a class="page-link" href="?page={{ purchase_orders.prev_num if purchase_orders.has_prev else 1 }}&per_page={{ purchase_orders.per_page }}{% if filter_outlet != 'All Outlets' %}&outlet={{ filter_outlet }}{% endif %}{% if filter_status != 'All Status' %}&status={{ filter_status }}{% endif %}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}" aria-label="Previous">
+                                            <i class="fas fa-angle-left"></i>
+                                        </a>
+                                    </li>
+                                    
+                                    <!-- Page Numbers -->
+                                    {% for page_num in purchase_orders.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                        {% if page_num %}
+                                            {% if page_num == purchase_orders.page %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ page_num }}</span>
+                                            </li>
+                                            {% else %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="?page={{ page_num }}&per_page={{ purchase_orders.per_page }}{% if filter_outlet != 'All Outlets' %}&outlet={{ filter_outlet }}{% endif %}{% if filter_status != 'All Status' %}&status={{ filter_status }}{% endif %}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">{{ page_num }}</a>
+                                            </li>
+                                            {% endif %}
+                                        {% else %}
+                                            <li class="page-item disabled">
+                                                <span class="page-link">...</span>
+                                            </li>
+                                        {% endif %}
+                                    {% endfor %}
+                                    
+                                    <!-- Next Page -->
+                                    <li class="page-item {% if not purchase_orders.has_next %}disabled{% endif %}">
+                                        <a class="page-link" href="?page={{ purchase_orders.next_num if purchase_orders.has_next else purchase_orders.pages }}&per_page={{ purchase_orders.per_page }}{% if filter_outlet != 'All Outlets' %}&outlet={{ filter_outlet }}{% endif %}{% if filter_status != 'All Status' %}&status={{ filter_status }}{% endif %}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}" aria-label="Next">
+                                            <i class="fas fa-angle-right"></i>
+                                        </a>
+                                    </li>
+                                    
+                                    <!-- Last Page -->
+                                    <li class="page-item {% if not purchase_orders.has_next %}disabled{% endif %}">
+                                        <a class="page-link" href="?page={{ purchase_orders.pages }}&per_page={{ purchase_orders.per_page }}{% if filter_outlet != 'All Outlets' %}&outlet={{ filter_outlet }}{% endif %}{% if filter_status != 'All Status' %}&status={{ filter_status }}{% endif %}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}" aria-label="Last">
+                                            <i class="fas fa-angle-double-right"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PO Details Modal -->
+<div class="modal fade" id="poDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white border-0 py-4">
+                <h5 class="modal-title fw-bold mb-0">
+                    <i class="fas fa-file-invoice me-2"></i> Purchase Order Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <!-- Header Section -->
+                <div class="p-4 border-bottom">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold mb-2">PO Information</h6>
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="po-icon-circle bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                     style="width: 50px; height: 50px;">
+                                    <i class="fas fa-file-invoice text-primary fs-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0 fw-bold text-primary" id="modalPoNumber">PO-001</h4>
+                                    <small class="text-muted" id="modalPoDate">Created on Jan 1, 2024</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <div class="mb-3">
+                                <span class="badge bg-warning bg-opacity-10 text-warning px-3 py-2 fw-medium" id="modalPoStatus">
+                                    <i class="fas fa-clock me-1"></i> Pending
+                                </span>
+                            </div>
+                            <h3 class="text-dark fw-bold mb-0" id="modalPoTotal">$ 0</h3>
+                            <small class="text-muted">Total Amount</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="info-card">
+                                <h6 class="text-muted mb-1">Vendor</h6>
+                                <p class="fw-bold text-dark mb-0" id="modalPoVendor">No Vendor</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="info-card">
+                                <h6 class="text-muted mb-1">Outlet</h6>
+                                <p class="fw-bold text-dark mb-0" id="modalPoOutlet">N/A</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="info-card">
+                                <h6 class="text-muted mb-1">Status</h6>
+                                <p class="fw-bold text-dark mb-0" id="modalPoStatusText">Pending</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Items Section -->
+                <div class="p-4 border-bottom">
+                    <h6 class="text-dark fw-bold mb-3">Order Items</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-borderless mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="py-2 ps-3 text-dark fw-medium">Product</th>
+                                    <th class="py-2 text-dark fw-medium text-center">Quantity</th>
+                                    <th class="py-2 text-dark fw-medium text-center">Unit Price</th>
+                                    <th class="py-2 pe-3 text-dark fw-medium text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalPoItems">
+                                <!-- Items will be populated here -->
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">
+                                        <i class="fas fa-spinner fa-spin fa-2x mb-2 d-block"></i>
+                                        Loading items...
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="text-end fw-bold py-2">Total Amount:</td>
+                                    <td class="text-end fw-bold text-primary py-2 pe-3" id="modalItemsTotal">$ 0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Notes Section -->
+                <div class="p-4">
+                    <h6 class="text-dark fw-bold mb-2">Notes</h6>
+                    <div class="card border-0 bg-light">
+                        <div class="card-body">
+                            <p class="mb-0" id="modalPoNotes">
+                                <em class="text-muted">No notes available</em>
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Info -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">Created</h6>
+                            <p class="fw-bold text-dark mb-0" id="modalPoCreated">Jan 1, 2024 at 10:00 AM</p>
+                            <small class="text-muted" id="modalPoCreatedBy">By: Admin</small>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <h6 class="text-muted mb-2">Fulfilled</h6>
+                            <p class="fw-bold text-dark mb-0" id="modalPoFulfilled">Not yet fulfilled</p>
+                            <small class="text-muted" id="modalPoFulfilledBy">By: -</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i> Close
+                </button>
+                <button type="button" class="btn btn-primary" id="modalPrintBtn">
+                    <i class="fas fa-print me-2"></i> Print PO
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+    :root {
+        --primary-blue: #2c7be5;
+        --primary-blue-dark: #1c65c9;
+        --primary-blue-light: #edf2f9;
+        --secondary-blue: #6e84a3;
+        --light-gray: #f8fafc;
+        --border-color: #e3ebf6;
+        --text-dark: #12263f;
+        --text-gray: #6e84a3;
+    }
+
+    body {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        min-height: 100vh;
+    }
+
+    .container-fluid {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    /* Page Title */
+    .page-title-main {
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-subtitle-main {
+        color: var(--text-gray);
+        font-size: 1rem;
+    }
+
+    /* Card Styling */
+    .card {
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: white;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(44, 123, 229, 0.1) !important;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.08);
+        border: 1px solid var(--border-color);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(52, 152, 219, 0.12);
+    }
+
+    .stat-icon-container {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items-center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--primary-blue-light) 0%, #e3f2fd 100%);
+        color: var(--primary-blue);
+        font-size: 1.25rem;
+    }
+
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin-bottom: 4px;
+    }
+
+    .stat-label {
+        color: var(--text-gray);
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    /* Pagination Styling */
+    .pagination {
+        --bs-pagination-padding-x: 0.75rem;
+        --bs-pagination-padding-y: 0.375rem;
+        --bs-pagination-font-size: 0.875rem;
+        --bs-pagination-color: var(--text-dark);
+        --bs-pagination-bg: transparent;
+        --bs-pagination-border-width: 1px;
+        --bs-pagination-border-color: var(--border-color);
+        --bs-pagination-border-radius: 8px;
+        --bs-pagination-hover-color: var(--primary-blue);
+        --bs-pagination-hover-bg: var(--primary-blue-light);
+        --bs-pagination-hover-border-color: var(--primary-blue);
+        --bs-pagination-focus-color: var(--primary-blue);
+        --bs-pagination-focus-bg: var(--primary-blue-light);
+        --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+        --bs-pagination-active-color: #fff;
+        --bs-pagination-active-bg: var(--primary-blue);
+        --bs-pagination-active-border-color: var(--primary-blue);
+        --bs-pagination-disabled-color: var(--text-gray);
+        --bs-pagination-disabled-bg: transparent;
+        --bs-pagination-disabled-border-color: var(--border-color);
+    }
+
+    .page-link {
+        border-radius: 8px;
+        margin: 0 2px;
+        font-weight: 500;
+        min-width: 36px;
+        text-align: center;
+    }
+
+    .page-item.active .page-link {
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    /* Search Container */
+    .search-container {
+        position: relative;
+        flex: 1;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-gray);
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 10px 20px 10px 44px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: white;
+        color: var(--text-dark);
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px rgba(44, 123, 229, 0.1);
+    }
+
+    /* Table Styling */
+    #purchaseOrdersTable th {
+        font-weight: 600;
+        color: var(--text-dark);
+        border-bottom: 2px solid var(--border-color);
+    }
+
+    #purchaseOrdersTable td {
+        vertical-align: middle;
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .po-icon-circle {
+        transition: transform 0.3s ease, background 0.3s ease;
+    }
+
+    .po-row:hover .po-icon-circle {
+        transform: scale(1.1);
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%) !important;
+        color: white !important;
+    }
+
+    .po-row:hover .po-icon-circle i {
+        color: white !important;
+    }
+
+    /* Badge Styling */
+    .badge {
+        padding: 0.35em 0.65em;
+        font-weight: 500;
+        border-radius: 6px;
+    }
+
+    /* Button Styling */
+    .btn {
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        border: none;
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--primary-blue) 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(52, 152, 219, 0.3);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid var(--primary-blue);
+        color: var(--primary-blue);
+        background: transparent;
+    }
+
+    .btn-outline-primary:hover {
+        background: var(--primary-blue);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    /* Modal Specific Styles */
+    .info-card {
+        padding: 12px;
+        background: var(--light-gray);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+    }
+
+    /* Empty State */
+    .empty-state {
+        padding: 48px 24px;
+    }
+
+    .empty-state-icon {
+        color: var(--primary-blue);
+        opacity: 0.7;
+    }
+
+    .empty-state-title {
+        color: var(--text-dark);
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    .empty-state-description {
+        color: var(--text-gray);
+        max-width: 400px;
+        margin: 0 auto 24px;
+    }
+
+    /* Modal Styling */
+    .modal-content {
+        border-radius: 16px;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        border-bottom: none;
+    }
+
+    .btn-close-white {
+        filter: brightness(0) invert(1);
+        opacity: 0.8;
+    }
+
+    .btn-close-white:hover {
+        opacity: 1;
+    }
+
+    /* Animation Classes */
+    .fade-in {
+        animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .container-fluid {
+            padding: 16px !important;
+        }
+        
+        .page-title-main {
+            font-size: 1.75rem;
+        }
+        
+        .stat-card {
+            padding: 18px;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+        }
+        
+        .stat-icon-container {
+            width: 44px;
+            height: 44px;
+            font-size: 1.2rem;
+        }
+        
+        /* Responsive Pagination */
+        .pagination {
+            --bs-pagination-padding-x: 0.5rem;
+            --bs-pagination-padding-y: 0.25rem;
+            --bs-pagination-font-size: 0.8rem;
+        }
+        
+        .page-link {
+            min-width: 32px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .container-fluid {
+            padding: 12px !important;
+        }
+        
+        .page-title-main {
+            font-size: 1.5rem;
+        }
+        
+        .card-header {
+            padding: 20px !important;
+        }
+        
+        .card-body {
+            padding: 20px !important;
+        }
+        
+        .stat-card {
+            padding: 16px;
+        }
+        
+        .stat-value {
+            font-size: 1.4rem;
+        }
+        
+        #purchaseOrdersTable th,
+        #purchaseOrdersTable td {
+            padding: 12px 8px;
+            font-size: 0.9rem;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+        }
+        
+        .search-container {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .container-fluid {
+            padding: 8px !important;
+        }
+        
+        .page-title-main {
+            font-size: 1.3rem;
+        }
+        
+        .stat-card {
+            padding: 14px;
+        }
+        
+        .stat-icon-container {
+            width: 40px;
+            height: 40px;
+            font-size: 1.1rem;
+        }
+        
+        .stat-value {
+            font-size: 1.3rem;
+        }
+        
+        .modal-dialog {
+            margin: 8px;
+        }
+        
+        .modal-body {
+            padding: 20px !important;
+        }
+        
+        .btn {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+        
+        /* Mobile Pagination */
+        .card-footer {
+            padding: 16px !important;
+        }
+        
+        .pagination {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .page-link {
+            margin: 2px;
+            min-width: 28px;
+        }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--light-gray);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--primary-blue);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Global flag untuk mencegah duplicate event listeners
+    let appInitialized = false;
+    let statusHandlersInitialized = false;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize hanya sekali
+        if (!appInitialized) {
+            appInitialized = true;
+            
+            initializeSearch();
+            initializeStatusUpdates();
+            initializeViewDetailButtons();
+            initializeItemsPerPage();
+            initializeFilterForm();
+            initializeDateValidation();
+        }
+    });
+    
+    function initializeItemsPerPage() {
+        const itemsPerPageSelect = document.getElementById('itemsPerPage');
+        if (itemsPerPageSelect) {
+            // Remove existing event listener jika ada
+            itemsPerPageSelect.removeEventListener('change', handleItemsPerPageChange);
+            itemsPerPageSelect.addEventListener('change', handleItemsPerPageChange);
+        }
+    }
+    
+    function handleItemsPerPageChange() {
+        const perPage = this.value;
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.set('per_page', perPage);
+        currentUrl.searchParams.set('page', '1');
+        window.location.href = currentUrl.toString();
+    }
+    
+    function initializeFilterForm() {
+        const filterForm = document.getElementById('filterForm');
+        if (filterForm) {
+            filterForm.addEventListener('submit', function(e) {
+                // Validasi tanggal sebelum submit
+                const startDate = document.getElementById('startDate').value;
+                const endDate = document.getElementById('endDate').value;
+                
+                if (startDate && endDate) {
+                    // Validate date format
+                    const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
+                    if (!dateRegex.test(startDate) || !dateRegex.test(endDate)) {
+                        e.preventDefault();
+                        showNotification('Date format should be DD/MM/YYYY', 'warning');
+                        return false;
+                    }
+                    
+                    // Parse dates
+                    const startParts = startDate.split('/');
+                    const endParts = endDate.split('/');
+                    const start = new Date(startParts[2], startParts[1] - 1, startParts[0]);
+                    const end = new Date(endParts[2], endParts[1] - 1, endParts[0]);
+                    
+                    if (start > end) {
+                        e.preventDefault();
+                        showNotification('Start date cannot be after end date', 'warning');
+                        return false;
+                    }
+                }
+            });
+        }
+    }
+    
+    function initializeDateValidation() {
+        // Initialize datepicker if you have one
+        const startDate = document.getElementById('startDate');
+        const endDate = document.getElementById('endDate');
+        
+        if (startDate && endDate) {
+            // Add input event listeners for basic validation
+            startDate.addEventListener('change', function() {
+                if (this.value && endDate.value) {
+                    // Validate that start date is not after end date
+                    const startParts = this.value.split('/');
+                    const endParts = endDate.value.split('/');
+                    const start = new Date(startParts[2], startParts[1] - 1, startParts[0]);
+                    const end = new Date(endParts[2], endParts[1] - 1, endParts[0]);
+                    
+                    if (start > end) {
+                        showNotification('Start date cannot be after end date', 'warning');
+                        this.value = '';
+                    }
+                }
+            });
+            
+            endDate.addEventListener('change', function() {
+                if (this.value && startDate.value) {
+                    // Validate that end date is not before start date
+                    const startParts = startDate.value.split('/');
+                    const endParts = this.value.split('/');
+                    const start = new Date(startParts[2], startParts[1] - 1, startParts[0]);
+                    const end = new Date(endParts[2], endParts[1] - 1, endParts[0]);
+                    
+                    if (end < start) {
+                        showNotification('End date cannot be before start date', 'warning');
+                        this.value = '';
+                    }
+                }
+            });
+        }
+    }
+    
+    function initializeSearch() {
+        const searchInput = document.getElementById('searchPO');
+        const poRows = document.querySelectorAll('#purchaseOrdersTableBody .po-row');
+        
+        if (searchInput && poRows.length > 0) {
+            // Remove existing event listener jika ada
+            searchInput.removeEventListener('input', handleSearchInput);
+            searchInput.addEventListener('input', handleSearchInput);
+        }
+    }
+    
+    function handleSearchInput() {
+        const searchTerm = this.value.toLowerCase();
+        const poRows = document.querySelectorAll('#purchaseOrdersTableBody .po-row');
+        
+        poRows.forEach(row => {
+            const poNumber = row.querySelector('h6').textContent.toLowerCase();
+            const vendorName = row.querySelector('.vendor-info .fw-medium').textContent.toLowerCase();
+            const outlet = row.querySelector('.badge').textContent.toLowerCase();
+            
+            const matches = poNumber.includes(searchTerm) || 
+                           vendorName.includes(searchTerm) || 
+                           outlet.includes(searchTerm);
+            
+            row.style.display = matches ? '' : 'none';
+        });
+        
+        // Show/hide pagination based on search results
+        const paginationContainer = document.querySelector('.card-footer');
+        if (paginationContainer) {
+            paginationContainer.style.display = searchTerm === '' ? '' : 'none';
+        }
+    }
+    
+    function initializeStatusUpdates() {
+        // Hanya inisialisasi sekali
+        if (statusHandlersInitialized) return;
+        statusHandlersInitialized = true;
+        
+        // Remove existing event listeners jika ada
+        document.removeEventListener('click', handleStatusButtonClick);
+        document.addEventListener('click', handleStatusButtonClick);
+    }
+    
+    function handleStatusButtonClick(e) {
+        // Approve button
+        if (e.target.closest('.approve-btn')) {
+            const button = e.target.closest('.approve-btn');
+            const poId = button.dataset.poId;
+            const poNumber = button.dataset.poNumber;
+            e.preventDefault();
+            e.stopPropagation(); // Mencegah event bubbling
+            approvePurchaseOrder(poId, poNumber);
+            return;
+        }
+        
+        // Fulfill button
+        if (e.target.closest('.fulfill-btn')) {
+            const button = e.target.closest('.fulfill-btn');
+            const poId = button.dataset.poId;
+            const poNumber = button.dataset.poNumber;
+            e.preventDefault();
+            e.stopPropagation(); // Mencegah event bubbling
+            fulfillPurchaseOrder(poId, poNumber);
+            return;
+        }
+        
+        // Cancel button
+        if (e.target.closest('.cancel-btn')) {
+            const button = e.target.closest('.cancel-btn');
+            const poId = button.dataset.poId;
+            const poNumber = button.dataset.poNumber;
+            e.preventDefault();
+            e.stopPropagation(); // Mencegah event bubbling
+            cancelPurchaseOrder(poId, poNumber);
+            return;
+        }
+    }
+    
+    function initializeViewDetailButtons() {
+        const viewDetailButtons = document.querySelectorAll('.view-detail-btn');
+        
+        // Remove existing event listeners
+        viewDetailButtons.forEach(button => {
+            button.removeEventListener('click', handleViewDetailClick);
+        });
+        
+        // Add new event listeners
+        viewDetailButtons.forEach(button => {
+            button.addEventListener('click', handleViewDetailClick);
+        });
+    }
+    
+    function handleViewDetailClick() {
+        showPurchaseOrderDetails(this);
+    }
+    
+    async function showPurchaseOrderDetails(button) {
+        const poId = button.dataset.poId;
+        const poNumber = button.dataset.poNumber;
+        
+        // Show loading in modal
+        const modalItems = document.getElementById('modalPoItems');
+        modalItems.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center py-4 text-muted">
+                    <i class="fas fa-spinner fa-spin fa-2x mb-2 d-block"></i>
+                    Loading purchase order details...
+                </td>
+            </tr>
+        `;
+        
+        try {
+            // Fetch PO details from API
+            const response = await fetch(`/api/purchase-order/${poId}/details`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            
+            if (!result.success) {
+                throw new Error(result.message || 'Failed to load PO details');
+            }
+            
+            const po = result.purchase_order;
+            const items = result.items || [];
+            
+            // Update modal content
+            updateModalContent(po, items, poId);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('poDetailsModal'));
+            modal.show();
+            
+        } catch (error) {
+            console.error('Error loading PO details:', error);
+            showNotification('Failed to load purchase order details', 'danger');
+            
+            // Update modal with error message
+            modalItems.innerHTML = `
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-muted">
+                        <i class="fas fa-exclamation-circle fa-2x mb-2 d-block text-danger"></i>
+                        Error loading items: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    function updateModalContent(po, items, poId) {
+        // Format dates
+        const createdDate = po.created_at_tl || po.created_at;
+        const fulfilledDate = po.fulfilled_at_tl || po.fulfilled_at;
+        
+        // Update modal content with actual data
+        document.getElementById('modalPoNumber').textContent = po.po_number || 'N/A';
+        document.getElementById('modalPoDate').textContent = `Created on ${formatDateForDisplay(createdDate)}`;
+        document.getElementById('modalPoVendor').textContent = po.supplier || 'No Vendor';
+        document.getElementById('modalPoOutlet').textContent = po.outlet || 'N/A';
+        document.getElementById('modalPoTotal').textContent = `$ ${formatNumber(po.total_amount || 0)}`;
+        document.getElementById('modalPoStatusText').textContent = po.status ? po.status.charAt(0).toUpperCase() + po.status.slice(1) : 'Unknown';
+        document.getElementById('modalPoCreated').textContent = formatDateTimeForDisplay(createdDate);
+        document.getElementById('modalPoCreatedBy').textContent = `By: ${po.creator_name || 'Unknown'}`;
+        document.getElementById('modalPoFulfilled').textContent = fulfilledDate ? formatDateTimeForDisplay(fulfilledDate) : 'Not yet fulfilled';
+        document.getElementById('modalPoFulfilledBy').textContent = `By: ${po.fulfilled_by || '-'}`;
+        document.getElementById('modalPoNotes').textContent = po.note || 'No notes available';
+        
+        // Update print button
+        const printBtn = document.getElementById('modalPrintBtn');
+        if (po.status === 'fulfilled' || po.status === 'approved') {
+            printBtn.onclick = function() {
+                window.open(`/admin/inventory/purchase/${poId}/print`, '_blank');
+            };
+            printBtn.disabled = false;
+            printBtn.innerHTML = '<i class="fas fa-print me-2"></i> Print PO';
+        } else {
+            printBtn.disabled = true;
+            printBtn.innerHTML = '<i class="fas fa-ban me-2"></i> Print (Not Available)';
+        }
+        
+        // Update status badge
+        updateStatusBadge(po.status);
+        
+        // Update items table
+        updateItemsTable(items);
+    }
+    
+    function updateStatusBadge(status) {
+        const statusBadge = document.getElementById('modalPoStatus');
+        statusBadge.className = 'badge px-3 py-2 fw-medium ';
+        statusBadge.innerHTML = '';
+        
+        switch(status) {
+            case 'pending':
+                statusBadge.classList.add('bg-warning', 'bg-opacity-10', 'text-warning');
+                statusBadge.innerHTML = '<i class="fas fa-clock me-1"></i> Pending';
+                break;
+            case 'approved':
+                statusBadge.classList.add('bg-info', 'bg-opacity-10', 'text-info');
+                statusBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Approved';
+                break;
+            case 'fulfilled':
+                statusBadge.classList.add('bg-success', 'bg-opacity-10', 'text-success');
+                statusBadge.innerHTML = '<i class="fas fa-truck me-1"></i> Fulfilled';
+                break;
+            case 'cancelled':
+                statusBadge.classList.add('bg-danger', 'bg-opacity-10', 'text-danger');
+                statusBadge.innerHTML = '<i class="fas fa-times-circle me-1"></i> Cancelled';
+                break;
+            default:
+                statusBadge.classList.add('bg-secondary', 'bg-opacity-10', 'text-secondary');
+                statusBadge.innerHTML = '<i class="fas fa-question-circle me-1"></i> Unknown';
+        }
+    }
+    
+    function updateItemsTable(items) {
+        const itemsContainer = document.getElementById('modalPoItems');
+        let itemsHTML = '';
+        let totalAmount = 0;
+        
+        if (items && items.length > 0) {
+            items.forEach(item => {
+                const productName = item.product_name || 'Unknown Product';
+                const variantName = item.variant_name || '';
+                const quantity = item.quantity || 0;
+                const unitPrice = item.unit_price || 0;
+                const totalPrice = item.total_price || (unitPrice * quantity);
+                
+                totalAmount += totalPrice;
+                
+                itemsHTML += `
+                    <tr class="border-bottom">
+                        <td class="py-3 ps-3">
+                            <div class="fw-medium text-dark">${productName}</div>
+                            ${variantName ? `<small class="text-muted d-block">Variant: ${variantName}</small>` : ''}
+                            <small class="text-muted">
+                                SKU: ${item.sku || 'N/A'}
+                            </small>
+                        </td>
+                        <td class="py-3 text-center">
+                            <span class="fw-bold text-dark">${quantity}</span>
+                            ${item.received_quantity ? `<small class="text-muted d-block">Received: ${item.received_quantity}</small>` : ''}
+                        </td>
+                        <td class="py-3 text-center">
+                            $ ${formatNumber(unitPrice)}
+                        </td>
+                        <td class="py-3 pe-3 text-end fw-bold text-dark">
+                            $ ${formatNumber(totalPrice)}
+                        </td>
+                    </tr>
+                `;
+            });
+        } else {
+            itemsHTML = `
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-muted">
+                        <i class="fas fa-box-open fa-2x mb-2 d-block"></i>
+                        No items found in this purchase order
+                    </td>
+                </tr>
+            `;
+        }
+        
+        itemsContainer.innerHTML = itemsHTML;
+        document.getElementById('modalItemsTotal').textContent = `$ ${formatNumber(totalAmount)}`;
+    }
+    
+    async function approvePurchaseOrder(poId, poNumber) {
+        // Tambahkan flag untuk mencegah multiple execution
+        if (window.isApprovingPO) return;
+        window.isApprovingPO = true;
+        
+        if (!confirm(`Approve Purchase Order ${poNumber}?\n\nThis will update product stock automatically.`)) {
+            window.isApprovingPO = false;
+            return;
+        }
+        
+        try {
+            showNotification(`Approving PO ${poNumber}...`, 'info');
+            
+            const response = await fetch(`/api/purchase-order/${poId}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': getCSRFToken()
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification(result.message, 'success');
+                
+                // Update UI without full reload
+                updatePOStatusInTable(poId, 'approved');
+                
+                // Update action buttons
+                updateActionButtons(poId, 'approved');
+                
+            } else {
+                showNotification(result.message, 'danger');
+            }
+        } catch (error) {
+            console.error('Error approving PO:', error);
+            showNotification('Failed to approve purchase order', 'danger');
+        } finally {
+            window.isApprovingPO = false;
+        }
+    }
+    
+    async function fulfillPurchaseOrder(poId, poNumber) {
+        // Tambahkan flag untuk mencegah multiple execution
+        if (window.isFulfillingPO) return;
+        window.isFulfillingPO = true;
+        
+        if (!confirm(`Mark Purchase Order ${poNumber} as fulfilled?`)) {
+            window.isFulfillingPO = false;
+            return;
+        }
+        
+        try {
+            showNotification(`Marking PO ${poNumber} as fulfilled...`, 'info');
+            
+            const response = await fetch(`/api/purchase-order/${poId}/fulfill`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': getCSRFToken()
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification(result.message, 'success');
+                
+                // Update UI without full reload
+                updatePOStatusInTable(poId, 'fulfilled');
+                
+                // Update action buttons
+                updateActionButtons(poId, 'fulfilled');
+                
+            } else {
+                showNotification(result.message, 'danger');
+            }
+        } catch (error) {
+            console.error('Error fulfilling PO:', error);
+            showNotification('Failed to mark as fulfilled', 'danger');
+        } finally {
+            window.isFulfillingPO = false;
+        }
+    }
+    
+    async function cancelPurchaseOrder(poId, poNumber) {
+        // Tambahkan flag untuk mencegah multiple execution
+        if (window.isCancellingPO) return;
+        window.isCancellingPO = true;
+        
+        if (!confirm(`Cancel Purchase Order ${poNumber}?\n\nThis action cannot be undone.`)) {
+            window.isCancellingPO = false;
+            return;
+        }
+        
+        try {
+            showNotification(`Cancelling PO ${poNumber}...`, 'info');
+            
+            const response = await fetch(`/api/purchase-order/${poId}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': getCSRFToken()
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification(result.message, 'success');
+                
+                // Update UI without full reload
+                updatePOStatusInTable(poId, 'cancelled');
+                
+                // Update action buttons
+                updateActionButtons(poId, 'cancelled');
+                
+            } else {
+                showNotification(result.message, 'danger');
+            }
+        } catch (error) {
+            console.error('Error cancelling PO:', error);
+            showNotification('Failed to cancel purchase order', 'danger');
+        } finally {
+            window.isCancellingPO = false;
+        }
+    }
+    
+    function updatePOStatusInTable(poId, newStatus) {
+        const row = document.querySelector(`[data-po-id="${poId}"]`);
+        if (!row) return;
+        
+        // Update status in data attribute
+        row.dataset.status = newStatus;
+        
+        // Update status badge
+        const statusCell = row.querySelector('td:nth-child(6)');
+        if (statusCell) {
+            let badgeClass = '';
+            let badgeText = '';
+            let icon = '';
+            
+            switch(newStatus) {
+                case 'pending':
+                    badgeClass = 'bg-warning bg-opacity-10 text-warning';
+                    badgeText = 'Pending';
+                    icon = 'clock';
+                    break;
+                case 'approved':
+                    badgeClass = 'bg-info bg-opacity-10 text-info';
+                    badgeText = 'Approved';
+                    icon = 'check-circle';
+                    break;
+                case 'fulfilled':
+                    badgeClass = 'bg-success bg-opacity-10 text-success';
+                    badgeText = 'Fulfilled';
+                    icon = 'truck';
+                    break;
+                case 'cancelled':
+                    badgeClass = 'bg-danger bg-opacity-10 text-danger';
+                    badgeText = 'Cancelled';
+                    icon = 'times-circle';
+                    break;
+            }
+            
+            statusCell.innerHTML = `
+                <span class="badge ${badgeClass} px-3 py-2 fw-medium">
+                    <i class="fas fa-${icon} me-1"></i> ${badgeText}
+                </span>
+            `;
+        }
+    }
+    
+    function updateActionButtons(poId, newStatus) {
+        const row = document.querySelector(`[data-po-id="${poId}"]`);
+        if (!row) return;
+        
+        const actionCell = row.querySelector('td:last-child');
+        const poNumber = row.querySelector('h6').textContent;
+        
+        let buttonsHTML = '';
+        
+        // Always show view detail button
+        buttonsHTML = `
+            <button class="btn btn-sm btn-outline-primary px-3 view-detail-btn" 
+                    title="View Details"
+                    data-po-id="${poId}"
+                    data-po-number="${poNumber}">
+                <i class="fas fa-eye"></i>
+            </button>
+        `;
+        
+        // Add print button for approved and fulfilled
+        if (newStatus === 'approved' || newStatus === 'fulfilled') {
+            buttonsHTML += `
+                <a href="/admin/inventory/purchase/${poId}/print" 
+                   class="btn btn-sm btn-outline-info px-3" 
+                   title="Print PO"
+                   target="_blank">
+                    <i class="fas fa-print"></i>
+                </a>
+            `;
+        }
+        
+        // Add fulfill button for approved
+        if (newStatus === 'approved') {
+            buttonsHTML += `
+                <button class="btn btn-sm btn-outline-success px-3 fulfill-btn" 
+                        title="Mark as Fulfilled"
+                        data-po-id="${poId}"
+                        data-po-number="${poNumber}">
+                    <i class="fas fa-truck"></i>
+                </button>
+            `;
+        }
+        
+        // Add cancel button for pending
+        if (newStatus === 'pending') {
+            buttonsHTML += `
+                <button class="btn btn-sm btn-outline-success px-3 approve-btn" 
+                        title="Approve PO"
+                        data-po-id="${poId}"
+                        data-po-number="${poNumber}">
+                    <i class="fas fa-check"></i>
+                </button>
+                
+                <button class="btn btn-sm btn-outline-danger cancel-btn" 
+                        title="Cancel PO"
+                        data-po-id="${poId}"
+                        data-po-number="${poNumber}">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+        }
+        
+        actionCell.innerHTML = `<div class="d-flex justify-content-end gap-2">${buttonsHTML}</div>`;
+        
+        // Re-attach event listeners dengan hati-hati
+        setTimeout(() => {
+            const newViewDetailBtn = actionCell.querySelector('.view-detail-btn');
+            if (newViewDetailBtn) {
+                newViewDetailBtn.removeEventListener('click', handleViewDetailClick);
+                newViewDetailBtn.addEventListener('click', handleViewDetailClick);
+            }
+            
+            // Reset flags
+            statusHandlersInitialized = false;
+        }, 100);
+    }
+    
+    function exportToExcel() {
+        // Prepare data for export
+        const table = document.getElementById('purchaseOrdersTable');
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        
+        // Filter only visible rows
+        const visibleRows = rows.filter(row => row.style.display !== 'none');
+        
+        if (visibleRows.length === 0) {
+            showNotification('No data to export', 'warning');
+            return;
+        }
+        
+        // Create CSV content
+        let csv = 'PO Number,Vendor,Outlet,Date,Total,Status\n';
+        
+        visibleRows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            const poNumber = cells[0].querySelector('h6').textContent;
+            const vendor = cells[1].querySelector('.fw-medium').textContent;
+            const outlet = cells[2].querySelector('.badge').textContent.replace(' ', '');
+            const date = cells[3].querySelector('.fw-medium').textContent;
+            const total = cells[4].querySelector('.fw-bold').textContent.replace('$ ', '').replace(/,/g, '');
+            const status = cells[5].querySelector('.badge').textContent;
+            
+            csv += `"${poNumber}","${vendor}","${outlet}","${date}","${total}","${status}"\n`;
+        });
+        
+        // Create download link
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', `purchase_orders_${new Date().toISOString().slice(0,10)}.csv`);
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        showNotification('Export completed successfully', 'success');
+    }
+    
+    function getCSRFToken() {
+        const token = document.querySelector('meta[name="csrf-token"]');
+        return token ? token.getAttribute('content') : '';
+    }
+    
+    function formatDateForDisplay(dateString) {
+        if (!dateString) return '';
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric' 
+            });
+        } catch (e) {
+            return dateString;
+        }
+    }
+    
+    function formatDateTimeForDisplay(dateString) {
+        if (!dateString) return '';
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (e) {
+            return dateString;
+        }
+    }
+    
+    function formatNumber(num) {
+        try {
+            return new Intl.NumberFormat('id-ID').format(num || 0);
+        } catch (e) {
+            return num || 0;
+        }
+    }
+    
+    function showNotification(message, type = 'info') {
+        // Remove any existing notifications
+        const existingAlerts = document.querySelectorAll('.alert.position-fixed');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        // Create alert element
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border: none;
+            border-radius: 8px;
+        `;
+        
+        const icon = type === 'success' ? 'check-circle' : 
+                    type === 'danger' ? 'exclamation-circle' : 
+                    type === 'warning' ? 'exclamation-triangle' : 'info-circle';
+        const title = type === 'success' ? 'Success' : 
+                     type === 'danger' ? 'Error' : 
+                     type === 'warning' ? 'Warning' : 'Info';
+        
+        alertDiv.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas fa-${icon} me-3" style="font-size: 1.25rem;"></i>
+                <div class="flex-grow-1">
+                    <strong>${title}</strong>
+                    <div style="font-size: 0.9rem;">${message}</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        // Add to body
+        document.body.appendChild(alertDiv);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+</script>
+{% endblock %}

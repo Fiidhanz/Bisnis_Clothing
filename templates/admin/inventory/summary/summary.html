@@ -1,0 +1,984 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Inventory Summary - BISNIS CLOTHING{% endblock %}
+{% block page_title %}Inventory Summary{% endblock %}
+{% block page_subtitle %}Overview of your inventory and purchase orders{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-md-4 px-lg-5">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-4">
+                <div>
+                    <h1 class="page-title-main text-primary mb-2">Inventory Summary</h1>
+                    <p class="page-subtitle-main text-gray-600">Real-time overview of your inventory performance</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary" onclick="refreshAll()">
+                        <i class="fas fa-sync-alt me-2"></i> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simple Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Date Range</label>
+                            <div class="input-group input-group-sm">
+                                <input type="date" class="form-control" id="startDateFilter" value="{{ start_date }}">
+                                <span class="input-group-text">to</span>
+                                <input type="date" class="form-control" id="endDateFilter" value="{{ end_date }}">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Category</label>
+                            <select class="form-select form-select-sm" id="stockCategoryFilter">
+                                <option value="All">All Categories</option>
+                                {% for category in categories %}
+                                <option value="{{ category.name }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Status</label>
+                            <select class="form-select form-select-sm" id="stockStatusFilter">
+                                <option value="All">All Status</option>
+                                <option value="in_stock">In Stock</option>
+                                <option value="low_stock">Low Stock</option>
+                                <option value="out_of_stock">Out of Stock</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Search</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control" placeholder="Search products..." 
+                                       id="stockSearch" onkeyup="searchStockReport()">
+                                <button class="btn btn-outline-secondary" type="button" onclick="applyFilters()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== INVENTORY STOCK REPORT SECTION ========== -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-0 text-dark fw-bold">
+                                <i class="fas fa-boxes me-2 text-primary"></i> 
+                                Inventory Stock Report
+                            </h5>
+                            <p class="text-muted mb-0 small mt-1" id="stockReportPeriod">
+                                <i class="fas fa-store me-1"></i> All Outlets • 
+                                <i class="fas fa-calendar me-1 ms-2"></i> Loading period...
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <select class="form-select form-select-sm" style="width: 80px;" id="stockItemsPerPage" onchange="applyFilters()">
+                                <option value="10">10</option>
+                                <option value="25" selected>25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            
+                            <button class="btn btn-sm btn-outline-primary" onclick="refreshStockReport()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="stockReportTable">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3 text-dark fw-medium">Name - Variant</th>
+                                    <th class="py-3 text-dark fw-medium">Category</th>
+                                    <th class="py-3 text-dark fw-medium text-center">PO Incoming</th>
+                                    <th class="py-3 text-dark fw-medium text-center">Sales</th>
+                                    <th class="py-3 text-dark fw-medium text-center">Beginning Stock</th>
+                                    <th class="py-3 text-dark fw-medium text-center">Ending Stock</th>
+                                    <th class="py-3 text-dark fw-medium text-center">Stock Tersedia</th>
+                                    <th class="py-3 text-dark fw-medium text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockReportTableBody">
+                                <!-- Data akan di-load via JavaScript -->
+                                <tr>
+                                    <td colspan="8" class="text-center py-5">
+                                        <div class="mb-3">
+                                            <i class="fas fa-spinner fa-spin text-primary" style="font-size: 2rem;"></i>
+                                        </div>
+                                        <p class="text-muted mb-0">Loading inventory data...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Stock Report Pagination -->
+                    <div class="card-footer bg-light border-0 py-3">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <nav aria-label="Stock report pagination">
+                                    <ul class="pagination pagination-sm mb-0" id="stockPagination">
+                                        <!-- Pagination akan di-loaded via JavaScript -->
+                                    </ul>
+                                </nav>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <span class="text-muted small" id="stockPaginationInfo">
+                                    Loading...
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ========== END INVENTORY STOCK REPORT SECTION ========== -->
+    
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-white bg-opacity-90 d-none" style="z-index: 9999;">
+    <div class="d-flex flex-column align-items-center justify-content-center h-100">
+        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
+        <h5 class="text-dark mb-2">Loading Inventory Data</h5>
+        <p class="text-muted">Please wait while we fetch the latest information...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+    :root {
+        --primary-blue: #3498db;
+        --primary-blue-dark: #2980b9;
+        --primary-blue-light: #ebf5fb;
+        --secondary-blue: #5dade2;
+        --light-blue: #f8fafc;
+        --border-blue: #e2e8f0;
+        --text-dark: #2c3e50;
+        --text-gray: #718096;
+        --success-green: #10b981;
+        --warning-orange: #f59e0b;
+        --danger-red: #ef4444;
+        --available-green: #22c55e;
+    }
+
+    body {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        min-height: 100vh;
+    }
+
+    /* Stock Report Table Specific Styles */
+    .product-header {
+        background-color: rgba(52, 152, 219, 0.05) !important;
+        border-left: 4px solid var(--primary-blue);
+    }
+
+    .product-header:hover {
+        background-color: rgba(52, 152, 219, 0.08) !important;
+    }
+
+    .variant-row {
+        background-color: white;
+        border-left: 4px solid transparent;
+        transition: all 0.2s ease;
+    }
+
+    .variant-row:hover {
+        background-color: rgba(52, 152, 219, 0.03) !important;
+        border-left-color: var(--border-blue);
+    }
+
+    .variant-row.last-variant {
+        border-bottom: 1px solid var(--border-blue);
+    }
+
+    .product-spacer td {
+        background-color: var(--light-blue);
+        height: 12px;
+    }
+
+    .variant-dot {
+        opacity: 0.6;
+    }
+
+    .product-icon {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+    }
+
+    .stock-number {
+        font-family: 'Courier New', monospace;
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    .available-stock {
+        background-color: rgba(34, 197, 94, 0.1);
+        color: var(--available-green);
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        display: inline-block;
+        min-width: 60px;
+    }
+
+    .status-badge {
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 0.8rem;
+    }
+
+    .status-in_stock {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .status-low_stock {
+        background-color: rgba(245, 158, 11, 0.1);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .status-out_of_stock {
+        background-color: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .container-fluid {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    /* Page Title */
+    .page-title-main {
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-subtitle-main {
+        color: var(--text-gray);
+        font-size: 1rem;
+    }
+
+    /* Card Styling */
+    .card {
+        border-radius: 12px;
+        border: 1px solid var(--border-blue);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: white;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(52, 152, 219, 0.1) !important;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border-bottom: 1px solid var(--border-blue);
+    }
+
+    /* Table Styling */
+    .table th {
+        font-weight: 600;
+        color: var(--text-dark);
+        border-bottom: 2px solid var(--border-blue);
+        background-color: var(--primary-blue-light);
+        white-space: nowrap;
+    }
+
+    .table td {
+        vertical-align: middle;
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-blue);
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: var(--primary-blue-light);
+    }
+
+    /* Button Styling */
+    .btn {
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--primary-blue) 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(52, 152, 219, 0.3);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid var(--primary-blue);
+        color: var(--primary-blue);
+        background: transparent;
+    }
+
+    .btn-outline-primary:hover {
+        background: var(--primary-blue);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+    }
+
+    /* Form Controls */
+    .form-control, .form-select {
+        border: 1px solid var(--border-blue);
+        border-radius: 8px;
+        padding: 10px 16px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    /* Pagination Styling */
+    .pagination {
+        margin: 0;
+    }
+    
+    .page-link {
+        color: var(--primary-blue);
+        border: 1px solid var(--border-blue);
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+    }
+    
+    .page-link:hover {
+        background-color: var(--primary-blue-light);
+        color: var(--primary-blue);
+        border-color: var(--primary-blue);
+    }
+    
+    .page-item.active .page-link {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+        border-color: var(--primary-blue);
+        color: white;
+        box-shadow: 0 2px 6px rgba(52, 152, 219, 0.2);
+    }
+    
+    .page-item.disabled .page-link {
+        color: #adb5bd;
+        background-color: #f8f9fa;
+        border-color: var(--border-blue);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .page-title-main {
+            font-size: 1.75rem;
+        }
+        
+        .table th, .table td {
+            padding: 0.75rem 0.5rem;
+        }
+    }
+
+    @media (max-width: 992px) {
+        .container-fluid {
+            padding: 16px !important;
+        }
+        
+        .page-title-main {
+            font-size: 1.5rem;
+        }
+        
+        .card-footer {
+            flex-direction: column;
+            gap: 1rem;
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .container-fluid {
+            padding: 12px !important;
+        }
+        
+        .page-title-main {
+            font-size: 1.3rem;
+        }
+        
+        .btn {
+            padding: 10px 16px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+        
+        #stockReportTable {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        
+        .table th, .table td {
+            padding: 0.5rem 0.25rem;
+            font-size: 0.85rem;
+        }
+        
+        .stock-number, .available-stock {
+            font-size: 0.85rem;
+            min-width: 50px;
+        }
+        
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .container-fluid {
+            padding: 8px !important;
+        }
+        
+        .page-title-main {
+            font-size: 1.2rem;
+        }
+        
+        .table th, .table td {
+            padding: 0.4rem 0.2rem;
+            font-size: 0.8rem;
+        }
+        
+        .stock-number, .available-stock {
+            font-size: 0.8rem;
+            min-width: 40px;
+        }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--light-blue);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--border-blue);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--primary-blue);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Global variable untuk menyimpan data pagination
+    let currentStockPage = 1;
+    let stockSearchTimer = null;
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default dates (last 30 days)
+        const today = new Date();
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        
+        document.getElementById('startDateFilter').value = thirtyDaysAgo.toISOString().split('T')[0];
+        document.getElementById('endDateFilter').value = today.toISOString().split('T')[0];
+        
+        // Load initial data
+        loadStockReport(1);
+    });
+    
+    // ========== MAIN FUNCTION TO LOAD STOCK REPORT ==========
+    function loadStockReport(page = 1) {
+        currentStockPage = page;
+        showLoading(true);
+        
+        // Get filter values
+        const startDate = document.getElementById('startDateFilter').value;
+        const endDate = document.getElementById('endDateFilter').value;
+        const searchTerm = document.getElementById('stockSearch').value;
+        const category = document.getElementById('stockCategoryFilter').value;
+        const statusFilter = document.getElementById('stockStatusFilter').value;
+        const itemsPerPage = document.getElementById('stockItemsPerPage').value || 25;
+        
+        // Validate date range
+        if (!startDate || !endDate) {
+            showNotification('Please select start and end dates', 'warning');
+            showLoading(false);
+            return;
+        }
+        
+        // Validate end date not before start date
+        if (new Date(endDate) < new Date(startDate)) {
+            showNotification('End date cannot be before start date', 'warning');
+            showLoading(false);
+            return;
+        }
+        
+        // Build query parameters
+        const params = new URLSearchParams({
+            start_date: startDate,
+            end_date: endDate,
+            page: page,
+            per_page: itemsPerPage
+        });
+        
+        if (searchTerm) {
+            params.append('search', searchTerm);
+        }
+        if (category && category !== 'All') {
+            params.append('category', category);
+        }
+        if (statusFilter && statusFilter !== 'All') {
+            params.append('status', statusFilter);
+        }
+        
+        console.log('Fetching stock report with params:', params.toString());
+        
+        // Fetch stock report data dengan pagination
+        fetch(`/api/admin/inventory/stock-report?${params.toString()}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Stock report API Response:', data);
+                showLoading(false);
+                
+                if (data.success && data.data) {
+                    renderStockReport(data.data);
+                    renderStockPagination(data.data.pagination);
+                } else {
+                    showNotification(data.message || 'Failed to load stock report', 'danger');
+                    renderEmptyStockReport();
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                showLoading(false);
+                showNotification('Error loading stock report. Please check console for details.', 'danger');
+                renderEmptyStockReport();
+            });
+    }
+    
+    // ========== SIMPLE FILTER FUNCTIONS ==========
+    function applyFilters() {
+        loadStockReport(1);
+    }
+    
+    function searchStockReport() {
+        clearTimeout(stockSearchTimer);
+        stockSearchTimer = setTimeout(() => {
+            loadStockReport(1);
+        }, 500);
+    }
+    
+    function refreshStockReport() {
+        loadStockReport(currentStockPage);
+    }
+    
+    function refreshAll() {
+        location.reload();
+    }
+    
+    // ========== RENDER STOCK REPORT TABLE ==========
+    function renderStockReport(reportData) {
+        const tbody = document.getElementById('stockReportTableBody');
+        const { items, period } = reportData;
+        
+        console.log('Data untuk render:', { 
+            itemsCount: items?.length, 
+            period 
+        });
+        
+        if (!items || items.length === 0) {
+            renderEmptyStockReport();
+            return;
+        }
+        
+        let html = '';
+        
+        // Group items by product name
+        const products = {};
+        
+        items.forEach(item => {
+            const productName = item.product_name;
+            if (!products[productName]) {
+                products[productName] = {
+                    category: item.category,
+                    variants: []
+                };
+            }
+            products[productName].variants.push(item);
+        });
+        
+        console.log('Products grouped:', Object.keys(products).length);
+        
+        // Render each product with its variants
+        Object.keys(products).forEach((productName, productIndex) => {
+            const product = products[productName];
+            
+            // Product header row
+            html += `
+                <tr class="product-header bg-light">
+                    <td class="ps-4 py-3 align-middle" colspan="8">
+                        <div class="d-flex align-items-center">
+                            <div class="product-icon me-3 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                <i class="fas fa-box"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 fw-bold text-dark">${escapeHtml(productName)}</h6>
+                                <small class="text-muted">
+                                    ${product.variants.length} variant${product.variants.length > 1 ? 's' : ''} • 
+                                    ${escapeHtml(product.category)}
+                                </small>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            
+            // Variant rows
+            product.variants.forEach((variant, variantIndex) => {
+                const beginningStock = Number(variant.beginning) || 0;
+                const poIncoming = Number(variant.purchase_order) || 0;
+                const sales = Math.abs(Number(variant.sales)) || 0;
+                const endingStock = Number(variant.ending) || 0;
+                const availableStock = Number(variant.available_stock) || 0;
+                const currentStock = Number(variant.current_stock) || 0;
+                
+                const stockTersedia = availableStock > 0 ? availableStock : 
+                                     endingStock > 0 ? endingStock : 
+                                     currentStock > 0 ? currentStock : 0;
+                
+                // Determine status based on available stock
+                let statusClass = '';
+                let statusLabel = '';
+                let statusIcon = '';
+                
+                if (stockTersedia <= 0) {
+                    statusClass = 'status-out_of_stock';
+                    statusLabel = 'Out of Stock';
+                    statusIcon = 'times-circle';
+                } else if (stockTersedia <= 10) {
+                    statusClass = 'status-low_stock';
+                    statusLabel = 'Low Stock';
+                    statusIcon = 'exclamation-triangle';
+                } else {
+                    statusClass = 'status-in_stock';
+                    statusLabel = 'In Stock';
+                    statusIcon = 'check-circle';
+                }
+                
+                html += `
+                    <tr class="variant-row ${variantIndex === product.variants.length - 1 ? 'last-variant' : ''}">
+                        <td class="ps-5 py-3 align-middle">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3 ms-2">
+                                    <div class="variant-dot bg-primary" style="width: 6px; height: 6px; border-radius: 50%;"></div>
+                                </div>
+                                <div>
+                                    <span class="text-dark">${escapeHtml(variant.variant_name)}</span>
+                                    ${variant.sku ? `<div class="text-muted small">SKU: ${escapeHtml(variant.sku)}</div>` : ''}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 align-middle">
+                            <span class="badge bg-primary bg-opacity-10 text-primary">${escapeHtml(variant.category)}</span>
+                        </td>
+                        <td class="py-3 align-middle text-center">
+                            <span class="stock-number ${poIncoming > 0 ? 'text-success' : 'text-secondary'}">
+                                ${poIncoming > 0 ? '+' : ''}${formatNumber(poIncoming)}
+                            </span>
+                        </td>
+                        <td class="py-3 align-middle text-center">
+                            <span class="stock-number ${sales > 0 ? 'text-danger' : 'text-secondary'}">
+                                ${sales > 0 ? '-' : ''}${formatNumber(sales)}
+                            </span>
+                        </td>
+                        <td class="py-3 align-middle text-center">
+                            <span class="stock-number ${beginningStock > 0 ? 'text-info' : 'text-secondary'}">
+                                ${formatNumber(beginningStock)}
+                            </span>
+                        </td>
+                        <td class="py-3 align-middle text-center">
+                            <span class="stock-number ${endingStock > 0 ? 'text-primary' : 'text-secondary'}">
+                                ${formatNumber(endingStock)}
+                            </span>
+                        </td>
+                        <td class="py-3 align-middle text-center">
+                            <span class="available-stock ${stockTersedia > 0 ? 'text-success' : 'text-danger'}">
+                                ${formatNumber(stockTersedia)}
+                            </span>
+                        </td>
+                        <td class="py-3 align-middle text-center">
+                            <span class="status-badge ${statusClass}">
+                                <i class="fas fa-${statusIcon} me-1"></i> ${statusLabel}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            // Add spacing between products (except last)
+            if (productIndex < Object.keys(products).length - 1) {
+                html += `
+                    <tr class="product-spacer">
+                        <td class="py-2" colspan="8"></td>
+                    </tr>
+                `;
+            }
+        });
+        
+        tbody.innerHTML = html;
+        
+        // Update pagination info
+        const totalVariants = items.length;
+        const totalProducts = Object.keys(products).length;
+        document.getElementById('stockPaginationInfo').innerHTML = `
+            Showing ${totalProducts} products (${totalVariants} variants)
+        `;
+        
+        // Update period info
+        const periodElement = document.getElementById('stockReportPeriod');
+        if (periodElement && period) {
+            periodElement.innerHTML = `
+                <i class="fas fa-store me-1"></i> All Outlets • 
+                <i class="fas fa-calendar me-1 ms-2"></i> ${period.start_date} - ${period.end_date}
+            `;
+        }
+    }
+    
+    // ========== RENDER PAGINATION ==========
+    function renderStockPagination(pagination) {
+        const paginationElement = document.getElementById('stockPagination');
+        
+        if (!pagination || pagination.total_pages <= 1) {
+            paginationElement.innerHTML = '';
+            return;
+        }
+        
+        const { current_page, total_pages, has_prev, has_next } = pagination;
+        
+        let html = '';
+        
+        // First page
+        html += `
+            <li class="page-item ${current_page === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0);" onclick="loadStockReport(1)" aria-label="First">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+        `;
+        
+        // Previous page
+        html += `
+            <li class="page-item ${!has_prev ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0);" onclick="loadStockReport(${current_page - 1})" aria-label="Previous">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            </li>
+        `;
+        
+        // Page numbers (show up to 5 pages)
+        let startPage = Math.max(1, current_page - 2);
+        let endPage = Math.min(total_pages, startPage + 4);
+        
+        if (endPage - startPage < 4) {
+            startPage = Math.max(1, endPage - 4);
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            if (i === current_page) {
+                html += `
+                    <li class="page-item active">
+                        <span class="page-link">${i}</span>
+                    </li>
+                `;
+            } else {
+                html += `
+                    <li class="page-item">
+                        <a class="page-link" href="javascript:void(0);" onclick="loadStockReport(${i})">${i}</a>
+                    </li>
+                `;
+            }
+        }
+        
+        // Next page
+        html += `
+            <li class="page-item ${!has_next ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0);" onclick="loadStockReport(${current_page + 1})" aria-label="Next">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+            </li>
+        `;
+        
+        // Last page
+        html += `
+            <li class="page-item ${current_page === total_pages ? 'disabled' : ''}">
+                <a class="page-link" href="javascript:void(0);" onclick="loadStockReport(${total_pages})" aria-label="Last">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+        `;
+        
+        paginationElement.innerHTML = html;
+    }
+    
+    // ========== EMPTY STATE ==========
+    function renderEmptyStockReport() {
+        const tbody = document.getElementById('stockReportTableBody');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-box-open text-muted" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="text-dark mb-3">No Inventory Data Found</h5>
+                    <p class="text-muted mb-4">
+                        No stock data available for the selected period and filters.
+                    </p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button class="btn btn-sm btn-primary" onclick="loadStockReport(1)">
+                            <i class="fas fa-sync-alt me-2"></i> Refresh
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        
+        document.getElementById('stockPaginationInfo').textContent = 'No items found';
+        document.getElementById('stockPagination').innerHTML = '';
+    }
+    
+    function showLoading(show) {
+        const overlay = document.getElementById('loadingOverlay');
+        if (show) {
+            overlay.classList.remove('d-none');
+        } else {
+            overlay.classList.add('d-none');
+        }
+    }
+    
+    function showNotification(message, type = 'info') {
+        // Remove existing alerts
+        const existingAlerts = document.querySelectorAll('.alert.position-fixed');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border: none;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease;
+        `;
+        
+        const icon = type === 'success' ? 'check-circle' : 
+                    type === 'danger' ? 'exclamation-circle' : 
+                    type === 'warning' ? 'exclamation-triangle' : 'info-circle';
+        
+        alertDiv.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas fa-${icon} me-3" style="font-size: 1.25rem;"></i>
+                <div class="flex-grow-1">
+                    <strong>${type.charAt(0).toUpperCase() + type.slice(1)}</strong><br>
+                    ${message}
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        
+        if (!document.querySelector('#notification-styles')) {
+            const style = document.createElement('style');
+            style.id = 'notification-styles';
+            style.textContent = `
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+    
+    // Helper functions
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    function formatNumber(num) {
+        if (typeof num !== 'number') {
+            num = parseInt(num) || 0;
+        }
+        return num.toLocaleString('en-US', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+    }
+</script>
+{% endblock %}
